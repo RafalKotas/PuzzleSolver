@@ -16,15 +16,8 @@ Points (x, y) come from grid_detection:
                      id
                                 ^ rightmost_point
 
-The stars area reaches STARS_MARGIN_LEFT px further left than 🟢 and up to the top of
-the image (STARS_MARGIN_TOP = None) – stars can stick out left of the grid or lie above it:
-
-    ┌ − − − − − − − − − ┐   <- y = 0
-    ╎      stars        ╎
-    ╎       🟢 . . . . 🔵━━━━━━━━━━━┓
-    ╎       .           ┃ columns   ┃
-    └ − − − 🔴━━━━━━━━━━╋━━━━━━━━━━━┫
-     <-200->
+The stars area is bigger than the 🟢/🔵/🔴 corner – stars can stick out left of the grid
+or lie above it (see stars_box and extract_stars_area).
 
 Each area has two functions:
     *_box(...)     – the rectangle (x_min, y_min, x_max, y_max), x_max/y_max exclusive,
@@ -49,29 +42,41 @@ def crop(img, box):
 # Rectangles
 # --------------------------------------------------------------------------- #
 
-# How far the stars area reaches LEFT of the grid (🟢.x). Stars are sometimes printed
-# partly or fully left of the row clues' left edge; without the margin they are cut
-# at 🟢.x and not counted (e.g. logi 2024/04/31, logiMix 2024/07/57, logiMix 2025/11/42).
-STARS_MARGIN_LEFT = 200
-
-# How far the stars area reaches UP from 🟢.y; None = up to the top of the image.
-# Stars are sometimes printed above the grid, in the white strip above the column clues
-# (e.g. logi 2025/10/30, logiMix 2022/06/57).
-STARS_MARGIN_TOP = None
+# The stars area is bigger than the corner between 🟢, 🔵 and 🔴, because stars are
+# sometimes printed outside it:
+#   - partly or fully left of the grid (e.g. logi 2024/04/31, logiMix 2024/07/57),
+#   - above the grid, also above the first column clues (e.g. logi 2025/10/30,
+#     logiMix 2022/06/57).
+STARS_MARGIN_LEFT = 200     # px left of 🟢
+STARS_MARGIN_RIGHT = 300    # px right of 🔵 – the strip ABOVE the column clues
+STARS_MARGIN_TOP = None     # px above 🟢; None = up to the top of the image
 
 
 def stars_box(start_point, left_then_high, high_then_left,
-              margin_left=STARS_MARGIN_LEFT, margin_top=STARS_MARGIN_TOP):
+              margin_left=STARS_MARGIN_LEFT, margin_right=STARS_MARGIN_RIGHT,
+              margin_top=STARS_MARGIN_TOP):
     """
-        Top-left area between 🟢 and 🔵/🔴 – contains the difficulty stars.
-            x: 🟢.x − margin_left … 🔵.x
+        Bounding rectangle of the stars area:
+            x: 🟢.x − margin_left … 🔵.x + margin_right
             y: 🟢.y − margin_top (None = top of the image) … 🔴.y
-        Both start values are clamped at 0.
+        Start values are clamped at 0 (too large end values are fine for slicing).
+
+        The part right of 🔵.x and below 🔵.y holds the column clues, not stars –
+        see stars_masked_box; extract_stars_area blanks it.
     """
     x_min, x_max = sorted([start_point[0], high_then_left[0]])
     y_min, y_max = sorted([start_point[1], left_then_high[1]])
     y_min = 0 if margin_top is None else y_min - margin_top
-    return max(0, x_min - margin_left), max(0, y_min), x_max, y_max
+    return max(0, x_min - margin_left), max(0, y_min), x_max + margin_right, y_max
+
+
+def stars_masked_box(start_point, left_then_high, high_then_left, **margins):
+    """
+        Part of stars_box covering the column clues (right of 🔵.x, below 🔵.y) –
+        blanked in the stars area, so clue digits and grid lines are not seen there.
+    """
+    _, _, x_max, y_max = stars_box(start_point, left_then_high, high_then_left, **margins)
+    return high_then_left[0], high_then_left[1], x_max, y_max
 
 
 def rows_box(left_then_high, high_then_left, lowest_point):
@@ -165,7 +170,23 @@ def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3):
 # --------------------------------------------------------------------------- #
 
 def extract_stars_area(bin_full, start_point, left_then_high, high_then_left):
-    return crop(bin_full, stars_box(start_point, left_then_high, high_then_left))
+    """
+        Stars area = stars_box with the column clues part (stars_masked_box) blanked:
+
+            ┌ − − − − − − − − − − − − − − − ┐   <- y = 0
+            ╎              ╎                ╎
+            ╎       🟢 . . 🔵━━━━━━━━━━━━━━━━━━━━┓
+            ╎       .      ┃ blanked        ┃ columns
+            └ − − − 🔴━━━━━╋━━━━━━━━━━━━━━━━━━━━┫
+             <-200->        <-----300------>
+
+        A copy (not a view), so blanking does not change bin_full.
+    """
+    box = stars_box(start_point, left_then_high, high_then_left)
+    area = crop(bin_full, box).copy()
+    mx0, my0, _, _ = stars_masked_box(start_point, left_then_high, high_then_left)
+    area[max(0, my0 - box[1]):, max(0, mx0 - box[0]):] = 0
+    return area
 
 
 def extract_rows_area(bin_full, left_then_high, high_then_left, lowest_point):
