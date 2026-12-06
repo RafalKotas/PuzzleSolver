@@ -1,0 +1,128 @@
+import cv2
+import os
+
+from processors.common.utils import detect_puzzle_type_from_path
+from processors.common.logiMix.pre_pipeline import run_logi_mix_pre_pipeline
+from processors.common.ocr_digits_common import recognize_filename_digits
+from processors.common.logiMix.common_preprocessing import (
+    find_largest_component,
+    extract_largest_component_region
+)
+
+
+from processors.piramids.logiMix.debug import (
+    debug_digit_groups,
+    debug_grid_cells,
+    debug_rows,
+    debug_stars
+)
+
+from processors.piramids.logiMix.ocr_digits import group_digits_around_grid
+
+from processors.piramids.logiMix.ocr_board import (
+    find_grid_cells,
+    group_cells_into_rows,
+    compute_grid_size,
+    assign_digits_to_grid,
+    ocr_digit_groups
+)
+
+# TODO - move to common
+from processors.piramids.logiMix.ocr_difficulty import filter_star_components_unified
+
+def process_piramids_logimix(path, debug=True):
+    puzzle_type = detect_puzzle_type_from_path(path)
+
+    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug)
+
+    rotated_bin_img_cleaned = pre["rotated_bin_img_cleaned"]
+    rotated_filename_components = pre["rot_filename_components"]
+    white_frame_rot = pre["white_frame_rot"]
+    rot_components = pre["rot_components"]
+    digits_sorted = pre["digits_sorted"]
+    output_dir = pre["output_dir"]
+    base = pre["base"]
+    year = pre["year"]
+    month = pre["month"]
+    puzzle_id = pre["puzzle_id"]
+
+    # FILENAME # 1st property
+    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "p")
+
+    # Step 13: Identify the largest connected component in the rotated image.
+    bbox, largest_mask = find_largest_component(rotated_bin_img_cleaned)
+    region, offset = extract_largest_component_region(rotated_bin_img_cleaned, bbox)
+    if debug:
+        cv2.imwrite(os.path.join(output_dir, "step14_rotated_largest_region.png"), region)
+
+    # Step 14 - Group digits around grid (4 groups: top, bottom, left, right)
+    digit_groups = group_digits_around_grid(rot_components, white_frame_rot)
+
+    if debug:
+        debug_digit_groups(
+            rotated_bin_img_cleaned,
+            digit_groups,
+            os.path.join(output_dir, "step15_digit_groups_colored.png")
+        )
+
+    # --- STEP 16: Detect grid cells ---
+    grid_cells = find_grid_cells(rotated_bin_img_cleaned, white_frame_rot)
+
+    if debug:
+        debug_grid_cells(
+            rotated_bin_img_cleaned,
+            grid_cells,
+            os.path.join(output_dir, "STEP_16_grid_cells.png")
+    )
+
+    # --- STEP 17: Group cells into rows ---
+    rows = group_cells_into_rows(grid_cells)
+
+    # --- STEP 18: Compute grid size ---
+    height, width = compute_grid_size(rows)
+
+    if debug:
+        debug_rows(
+            rotated_bin_img_cleaned,
+            rows,
+            os.path.join(output_dir, "STEP_17_rows_colored.png")
+        )
+
+    # --- STEP 19: Assign digits to grid rows/columns ---
+    digit_assignment = assign_digits_to_grid(rows, digit_groups, width, height)
+
+    # --- STEP 20: OCR digit groups ---
+    digit_values = ocr_digit_groups(rotated_bin_img_cleaned, digit_assignment)
+
+    # --- STEP 21: Detect difficulty stars ---
+    stars = filter_star_components_unified(
+        rot_components,
+        rotated_filename_components,
+        digit_groups,
+        white_frame_rot
+    )
+
+    difficulty = len(stars)
+
+    if debug:
+        debug_stars(rotated_bin_img_cleaned, stars, os.path.join(output_dir, "STEP_21_stars.png"))
+
+    result = {
+        "path": path,
+        "output_dir": output_dir,
+        "base": base,
+        "source": "logiMix",
+        "year": year,
+        "month": month,
+        "difficulty": difficulty,
+        "height": height,
+        "width": width,
+        "digitTopValues": digit_values["top"],
+        "digitBottomValues": digit_values["bottom"],
+        "digitLeftValues": digit_values["left"],
+        "digitRightValues": digit_values["right"],
+        "filename": filename,
+        "puzzle_id": puzzle_id
+    }
+
+    return result
