@@ -1,18 +1,110 @@
+from dataclasses import dataclass
+
 from processors.common.components import find_components
 
+# Components smaller / bigger than this in either direction are never part of a star:
+# specks and thin lines (< NOISE_MIN) or grid / clue lines (> NOISE_MAX).
+NOISE_MIN = 10
+NOISE_MAX = 200
 
-def detect_difficulty_from_stars(stars_img,
-                                 min_size=80,
-                                 max_size=155):
+# A star (whole, or merged from its pieces) has width and height in this range.
+STAR_MIN = 80
+STAR_MAX = 155
+
+
+@dataclass(frozen=True)
+class Box:
+    x: int
+    y: int
+    x_max: int
+    y_max: int
+    pieces: int = 1        # how many components were merged into this box
+
+    @property
+    def w(self) -> int:
+        return self.x_max - self.x + 1
+
+    @property
+    def h(self) -> int:
+        return self.y_max - self.y + 1
+
+    def overlaps(self, other: "Box") -> bool:
+        """True if the two boxes share at least one pixel."""
+        return (self.x <= other.x_max and other.x <= self.x_max and
+                self.y <= other.y_max and other.y <= self.y_max)
+
+    def merged(self, other: "Box") -> "Box":
+        return Box(min(self.x, other.x), min(self.y, other.y),
+                   max(self.x_max, other.x_max), max(self.y_max, other.y_max),
+                   self.pieces + other.pieces)
+
+
+def merge_overlapping(boxes: list[Box], max_size: int = STAR_MAX) -> list[Box]:
     """
-        stars_img – binary image stars_area.png
-        Returns the difficulty as a float (np. 1.0, 2.0, 3.0)
-        = number of components with width and height in [min_size, max_size].
+        Merges overlapping boxes into one box, again and again until nothing changes.
+        A star printed with a break falls apart into pieces whose boxes overlap;
+        merging them gives back the box of the whole star.
+
+        Two boxes are merged only if the result still fits one star (<= max_size in
+        both directions) – so two neighbouring stars whose boxes happen to touch are
+        not glued together.
+    """
+    boxes = list(boxes)
+    changed = True
+    while changed:
+        changed = False
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                if not boxes[i].overlaps(boxes[j]):
+                    continue
+                m = boxes[i].merged(boxes[j])
+                if m.w > max_size or m.h > max_size:
+                    continue
+                boxes[i] = m
+                del boxes[j]
+                changed = True
+                break
+            if changed:
+                break
+    return boxes
+
+
+def find_star_boxes(stars_img,
+                    noise_min=NOISE_MIN, noise_max=NOISE_MAX,
+                    star_min=STAR_MIN, star_max=STAR_MAX):
+    """
+        stars_img – binary image of the stars area (ink = 255).
+
+        1. Connected components; drop the ones that cannot be (a part of) a star:
+           width or height < noise_min (specks, thin lines) or > noise_max (grid lines).
+        2. Merge overlapping boxes (pieces of one broken star).
+        3. A box with width and height in [star_min, star_max] is a star.
+
+        Returns (stars, rejected, dropped):
+            stars    – boxes counted as stars,
+            rejected – boxes left after merging that do not have a star's size,
+            dropped  – components removed as noise in step 1.
     """
     components, _ = find_components(stars_img)
+    kept, dropped = [], []
+    for c in components:
+        box = Box(c.x, c.y, c.x_max, c.y_max)
+        if min(c.w, c.h) < noise_min or max(c.w, c.h) > noise_max:
+            dropped.append(box)
+        else:
+            kept.append(box)
 
-    star_count = sum(
-        1 for c in components
-        if min_size <= c.w <= max_size and min_size <= c.h <= max_size
-    )
-    return float(star_count)
+    merged = merge_overlapping(kept, max_size=star_max)
+    stars = [b for b in merged if star_min <= b.w <= star_max and star_min <= b.h <= star_max]
+    rejected = [b for b in merged if not (star_min <= b.w <= star_max and star_min <= b.h <= star_max)]
+    return stars, rejected, dropped
+
+
+def detect_difficulty_from_stars(stars_img):
+    """
+        stars_img – binary image of the stars area.
+        Returns the difficulty as a float (e.g. 1.0, 2.0, 3.0) = number of stars
+        found by find_star_boxes.
+    """
+    stars, _, _ = find_star_boxes(stars_img)
+    return float(len(stars))

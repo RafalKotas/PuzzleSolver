@@ -115,6 +115,21 @@ the page and the CSV from the cache), `--force` (detect everything again, e.g. a
 the pipeline), `--jobs N`.
 Review work done on the page is stored in the browser – export the CSV from time to time.
 
+### 5. Is the new version better? (baselines)
+
+Keep the results of every version in its own folder, e.g. `logs_and_notes/baselines/v0_first200/`:
+`commit.txt`, `batch_report.txt`, `features_report.txt`, `nonogram_features_detected.csv`.
+After changing the code, run the same selection again (`review_gallery --force`, because the
+cache does not know the code changed) into a new folder and compare:
+
+```
+python -m tools.common.compare_reports logs_and_notes/baselines/v0_first200/batch_report.txt logs_and_notes/baselines/v1_star_merge/batch_report.txt
+python -m tools.nonogram.compare_feature_versions --manual logs_and_notes/nonogram_manual_features.csv --before logs_and_notes/baselines/v0_first200/nonogram_features_detected.csv --after logs_and_notes/baselines/v1_star_merge/nonogram_features_detected.csv --out logs_and_notes/baselines/v1_star_merge/compare_with_v0.txt
+```
+
+`compare_feature_versions` prints for each feature: errors before / after, fixed, broken
+(right before, wrong now – those need a look).
+
 ## Output folders
 
 All of them can be deleted – the tools create them again.

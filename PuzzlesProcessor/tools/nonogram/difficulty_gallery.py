@@ -3,13 +3,13 @@ Gallery of nonograms whose difficulty was detected wrong.
 
 Compares the manual table with the detected values (like compare_features.py),
 takes the puzzles where difficulty differs and shows them on review/difficulty.html:
-  - the stars area with EVERY connected component boxed:
-        green  = counted as a star (width and height in [min_size, max_size]),
-        red    = big enough to matter (>= 20 px) but rejected, with its size w×h,
-  - manual vs detected difficulty and the sizes of all components >= 20 px,
+  - the stars area as the pipeline sees it (find_star_boxes):
+        green = counted as a star (merged from N pieces if broken),
+        red   = left after merging, but without a star's size,
+        grey  = dropped as noise,
+  - manual vs detected difficulty and the box sizes,
   - the whole scan (click = original in full size).
-At the top: counts per "manual -> detected" pair and the size range of the
-counted stars across all puzzles, to help choose better size limits.
+At the top: counts per "manual -> detected" pair.
 
 Uses review/cache.json and review/crops/*_stars.png written by review_gallery.py
 (run that first). Writes only into review/difficulty/ and review/difficulty.html.
@@ -27,37 +27,39 @@ from collections import Counter
 import cv2
 
 from tools.nonogram.compare_features import key, norm_num, read_table
-from processors.common.components import find_components
+from processors.nonogram.logi.ocr_misc import NOISE_MAX, NOISE_MIN, STAR_MAX, STAR_MIN, find_star_boxes
 
-MIN_SIZE, MAX_SIZE = 80, 155       # same limits as detect_difficulty_from_stars
-SHOW_MIN = 20                      # smaller components are noise, not drawn in red
 
 
 def annotate_stars(crop_path, out_path):
     """
-        Draws boxes around components of the stars area.
-        Returns (counted sizes, rejected sizes) as lists of (w, h).
+        Draws what find_star_boxes (the pipeline's star detection) sees:
+            green – counted as a star (label: w×h, and "N pcs" if merged from N pieces),
+            red   – left after merging, but without a star's size,
+            grey  – dropped as noise (too thin / too small / too big).
+        Returns (stars, rejected) as lists of "w×h" labels.
     """
     paper = cv2.imread(crop_path, cv2.IMREAD_GRAYSCALE)
     if paper is None:
         return None, None
     binary = 255 - paper                       # crops are saved as black ink on white
-    components, _ = find_components(binary)
+    stars, rejected, dropped = find_star_boxes(binary)
 
     vis = cv2.cvtColor(paper, cv2.COLOR_GRAY2BGR)
-    counted, rejected = [], []
-    for c in components:
-        is_star = MIN_SIZE <= c.w <= MAX_SIZE and MIN_SIZE <= c.h <= MAX_SIZE
-        if not is_star and max(c.w, c.h) < SHOW_MIN:
-            continue
-        color = (0, 170, 0) if is_star else (0, 0, 230)
-        (counted if is_star else rejected).append((c.w, c.h))
-        cv2.rectangle(vis, (c.x, c.y), (c.x_max, c.y_max), color, 2)
-        cv2.putText(vis, f"{c.w}x{c.h}", (c.x, max(12, c.y - 4)),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
+    for b in dropped:
+        cv2.rectangle(vis, (b.x, b.y), (b.x_max, b.y_max), (170, 170, 170), 1)
+
+    def label(b):
+        return f"{b.w}x{b.h}" + (f" {b.pieces}pcs" if b.pieces > 1 else "")
+
+    for boxes, color in ((rejected, (0, 0, 230)), (stars, (0, 170, 0))):
+        for b in boxes:
+            cv2.rectangle(vis, (b.x, b.y), (b.x_max, b.y_max), color, 2)
+            cv2.putText(vis, label(b), (b.x, max(12, b.y - 4)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     cv2.imwrite(out_path, vis)
-    return counted, rejected
+    return [label(b) for b in stars], [label(b) for b in rejected]
 
 
 CSS = """
@@ -100,7 +102,6 @@ def main():
                 for r in read_table(args.detected, ",") if r.get("source")}
 
     # Sizes of counted stars over ALL puzzles (from their crops) – shows the real size range
-    all_star_sizes = []
     wrong = []
     for k in sorted(set(manual) & set(detected)):
         m, d = manual[k], detected[k]
@@ -123,11 +124,9 @@ def main():
             counted, rejected = annotate_stars(os.path.join(args.review, entry["stars"]),
                                                os.path.join(args.review, out_rel))
             if counted is not None:
-                all_star_sizes.extend(counted)
                 stars_html = f"<div class='stars'><img loading='lazy' src='{out_rel}'></div>"
-                fmt = lambda s: ", ".join(f"{w}×{h}" for w, h in s) or "–"
-                sizes_html = (f"<div class='sizes'>counted: {fmt(counted)}<br>"
-                              f"rejected (≥{SHOW_MIN}px): {fmt(rejected)}</div>")
+                sizes_html = (f"<div class='sizes'>stars: {', '.join(counted) or '–'}<br>"
+                              f"rejected: {', '.join(rejected) or '–'}</div>")
         err = f"<div class='err'>{html.escape(entry['error'])}</div>" if entry.get("error") else ""
         thumb = ""
         if entry.get("thumb"):
@@ -143,12 +142,9 @@ def main():
         print(f"\r[{i}/{len(wrong)}]", end="", flush=True)
     print()
 
-    if all_star_sizes:
-        ws, hs = [s[0] for s in all_star_sizes], [s[1] for s in all_star_sizes]
-        size_info = (f"Counted stars in these puzzles: width {min(ws)}–{max(ws)}, height {min(hs)}–{max(hs)} px "
-                     f"(limits {MIN_SIZE}–{MAX_SIZE}). Green = counted, red = rejected component with its size.")
-    else:
-        size_info = f"Limits {MIN_SIZE}–{MAX_SIZE} px. Green = counted, red = rejected component with its size."
+    size_info = (f"Green = star ({STAR_MIN}–{STAR_MAX} px, 'N pcs' = merged from N overlapping pieces), "
+                 f"red = left after merging but not a star's size, grey = dropped as noise "
+                 f"(&lt;{NOISE_MIN} or &gt;{NOISE_MAX} px).")
 
     buttons = [f"<button data-p='ALL' class='on' onclick=\"pick('ALL')\">all ({len(wrong)})</button>"]
     buttons += [f"<button data-p='{html.escape(p)}' onclick=\"pick('{html.escape(p)}')\">{html.escape(p)} ({n})</button>"
