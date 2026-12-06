@@ -19,6 +19,29 @@ current folder, so all paths (`data/`, `review/`, `logs_and_notes/` …) are rel
 
 Every script has `--help`.
 
+## Choosing which puzzles to process
+
+`batch_runner.py` and `review_gallery` take the same selection options
+(`processors/common/file_selection.py`):
+
+| Option | Meaning |
+|---|---|
+| `--source logi logiMix` | only these sources |
+| `--year 2023 2024` | only these years |
+| `--month 10 11` | only these months (`7` and `07` are the same) |
+| `--puzzle 5 18_19` | only these puzzle numbers (file name without `.png`) |
+| `--sample 200 --seed 1` | 200 files at random; the same seed gives the same files |
+| `--limit 200` | the first 200 files after the other filters |
+
+Files are ordered source → year → month → puzzle number. `batch_runner.py ... --dry-run`
+only lists the selected files. For a partial run write the report elsewhere, so the full
+report is kept:
+
+```
+python batch_runner.py nonogram --source logi --year 2023 --month 11 --report logs_and_notes/batch_report_2023_11.txt
+python batch_runner.py nonogram --sample 200 --seed 1 --report logs_and_notes/batch_report_sample200.txt
+```
+
 ## Inputs
 
 | Path | What it is |
@@ -87,7 +110,7 @@ python -m tools.nonogram.difficulty_gallery --manual logs_and_notes/nonogram_man
 | `compare_features` | detected vs manual: wrong filename length, wrong filename characters, wrong difficulty / height / width, with % | `logs_and_notes/features_report.txt` |
 | `difficulty_gallery` | puzzles with wrong difficulty, every component of the stars area boxed (green = counted, red = rejected, with size) | `review/difficulty.html` |
 
-`review_gallery` options: `--only logi/2023/11` (part of the scans), `--no-run` (only rebuild
+`review_gallery` options: the selection options above (part of the scans), `--no-run` (only rebuild
 the page and the CSV from the cache), `--force` (detect everything again, e.g. after changing
 the pipeline), `--jobs N`.
 Review work done on the page is stored in the browser – export the CSV from time to time.

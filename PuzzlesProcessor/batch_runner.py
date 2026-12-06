@@ -1,17 +1,31 @@
 """
-Wsadowe przetwarzanie zagadek.
+Batch processing of puzzles.
 
-Przykłady:
-    python batch_runner.py sudoku
+Examples:
+    python batch_runner.py nonogram
+    python batch_runner.py nonogram --limit 200
+    python batch_runner.py nonogram --source logi --year 2023 --month 10 11
+    python batch_runner.py nonogram --source logi logiMix --sample 200 --seed 1
+    python batch_runner.py nonogram --year 2024 --dry-run                  # only list the files
+    python batch_runner.py nonogram --limit 50 --report logs_and_notes/batch_report_test.txt
     python batch_runner.py slitherlink architect --limit 10
     python batch_runner.py all
     python batch_runner.py sudoku --file data/sudoku_type/sudoku/logiMix/2026/03/5_star_defragmentation.png
 
-Opcje:
-    --limit N       przetwórz maksymalnie N plików na typ zagadki
-    --file PATH     przetwórz jeden plik (podaj dokładnie jeden typ zagadki)
-    --verbose       wypisuj pełny traceback przy błędach
-    --show-stderr   nie wyciszaj stderr (domyślnie wyciszany – szum z bibliotek)
+File selection (applied to every puzzle type separately):
+    --source SRC ...    only these sources (e.g. logi logiMix)
+    --year YYYY ...     only these years
+    --month M ...       only these months (7 and 07 are the same)
+    --puzzle NO ...     only these puzzle numbers (file name without .png)
+    --sample N          N files chosen at random; --seed S gives a different / repeatable choice
+    --limit N           at most N files (after the other filters)
+
+Other options:
+    --file PATH         process a single file (give exactly one puzzle type)
+    --report PATH       where to write the report (default logs_and_notes/batch_report.txt)
+    --dry-run           only print which files would be processed
+    --verbose           print the full traceback on errors
+    --show-stderr       do not silence stderr (silenced by default – noise from libraries)
 """
 
 import argparse
@@ -20,37 +34,38 @@ import sys
 from collections import Counter
 
 from processors.common.batch import FileResult, detect_source, process_file, run_batch
+from processors.common.file_selection import add_filter_arguments, filter_from_args
 from processors.registry import PUZZLE_TYPES
 
 REPORT_PATH = os.path.join("logs_and_notes", "batch_report.txt")
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Wsadowe przetwarzanie zagadek.")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("puzzles", nargs="+", choices=[*PUZZLE_TYPES, "all"],
-                        help="typ(y) zagadek do przetworzenia")
-    parser.add_argument("--limit", type=int, default=None,
-                        help="maks. liczba plików na typ zagadki")
-    parser.add_argument("--file", help="przetwórz tylko ten jeden plik")
-    parser.add_argument("--verbose", action="store_true",
-                        help="wypisuj pełny traceback przy błędach")
-    parser.add_argument("--show-stderr", action="store_true",
-                        help="nie wyciszaj stderr")
+                        help="puzzle type(s) to process")
+    add_filter_arguments(parser)
+    parser.add_argument("--file", help="process only this one file")
+    parser.add_argument("--report", default=REPORT_PATH, help=f"report path (default {REPORT_PATH})")
+    parser.add_argument("--dry-run", action="store_true", help="only list the selected files")
+    parser.add_argument("--verbose", action="store_true", help="print the full traceback on errors")
+    parser.add_argument("--show-stderr", action="store_true", help="do not silence stderr")
     return parser.parse_args()
 
 
-def save_report(results: list[FileResult]) -> None:
+def save_report(results: list[FileResult], path: str, selection: str) -> None:
     counts = Counter(r.status for r in results)
     summary = ", ".join(f"{status}: {n}" for status, n in sorted(counts.items()))
 
-    os.makedirs(os.path.dirname(REPORT_PATH), exist_ok=True)
-    with open(REPORT_PATH, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(str(r) for r in results))
-        f.write(f"\n\nSUMMARY: {summary}\n")
+        f.write(f"\n\nSELECTION: {selection}\n")
+        f.write(f"SUMMARY: {summary}\n")
 
     print("\n=== DONE ===")
     print(f"Summary: {summary}")
-    print(f"Saved report to: {REPORT_PATH}")
+    print(f"Saved report to: {path}")
 
 
 def run_single_file(puzzle_name: str, path: str, verbose: bool) -> None:
@@ -69,15 +84,21 @@ def main():
 
     if args.file:
         if len(names) != 1:
-            sys.exit("--file wymaga podania dokładnie jednego typu zagadki.")
+            sys.exit("--file needs exactly one puzzle type.")
         run_single_file(names[0], args.file, args.verbose)
         return
 
+    file_filter = filter_from_args(args)
     results = []
     for name in names:
-        results += run_batch(PUZZLE_TYPES[name], limit=args.limit, verbose=args.verbose)
+        results += run_batch(PUZZLE_TYPES[name], file_filter, verbose=args.verbose, dry_run=args.dry_run)
 
-    save_report(results)
+    if args.dry_run:
+        return
+    if not results:
+        print("\nNo files selected – nothing to do (check the filters, e.g. with --dry-run).")
+        return
+    save_report(results, args.report, file_filter.describe())
 
 
 if __name__ == "__main__":
