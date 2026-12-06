@@ -16,6 +16,9 @@ Points (x, y) come from grid_detection:
                      id
                                 ^ rightmost_point
 
+The stars area reaches STARS_MARGIN_LEFT px further left than 🟢 (stars can stick out
+left of the grid).
+
 Each area has two functions:
     *_box(...)     – the rectangle (x_min, y_min, x_max, y_max), x_max/y_max exclusive,
     extract_*(...) – the crop of the image for that rectangle.
@@ -39,15 +42,21 @@ def crop(img, box):
 # Rectangles
 # --------------------------------------------------------------------------- #
 
-def stars_box(start_point, left_then_high, high_then_left):
+# How far the stars area reaches LEFT of the grid (🟢.x). Stars are sometimes printed
+# partly or fully left of the row clues' left edge; without the margin they are cut
+# at 🟢.x and not counted (e.g. logi 2024/04/31, logiMix 2024/07/57, logiMix 2025/11/42).
+STARS_MARGIN_LEFT = 200
+
+
+def stars_box(start_point, left_then_high, high_then_left, margin_left=STARS_MARGIN_LEFT):
     """
         Top-left area between 🟢 and 🔵/🔴 – contains the difficulty stars.
-            x: 🟢.x … 🔵.x
+            x: 🟢.x − margin_left (not below 0) … 🔵.x
             y: 🟢.y … 🔴.y
     """
     x_min, x_max = sorted([start_point[0], high_then_left[0]])
     y_min, y_max = sorted([start_point[1], left_then_high[1]])
-    return x_min, y_min, x_max, y_max
+    return max(0, x_min - margin_left), y_min, x_max, y_max
 
 
 def rows_box(left_then_high, high_then_left, lowest_point):
