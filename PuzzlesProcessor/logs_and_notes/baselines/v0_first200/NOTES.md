@@ -20,3 +20,17 @@ Reference for the next versions. Selection: logi + logiMix, the first 200 puzzle
   so they are not counted.
 - The manual table had an error: logi 2023/11/15 has 4 stars, not 3 (fixed after v1).
 
+## Results (generated 2026-12-06, commit d2fed376)
+
+Selection: source=logi,logiMix, limit=200
+
+```
+SUMMARY
+  filename wrong length     :    5  (2.50%)
+  filename wrong characters :    5  (2.50%)
+  filename wrong (together) :   10  (5.00%)
+  difficulty wrong          :   28  (14.00%)
+  height wrong              :    5  (2.50%)
+  width wrong               :    5  (2.50%)
+  detection errors          :    0  (0.00%)  - their missing values are counted as wrong above
+```

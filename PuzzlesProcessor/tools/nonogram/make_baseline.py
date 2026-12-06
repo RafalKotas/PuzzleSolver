@@ -80,6 +80,19 @@ def git_info() -> tuple[str, bool]:
         return "unknown (git not found)", False
 
 
+def read_text(path: str) -> str:
+    """
+        Reads a small text file in UTF-8 or UTF-16. Windows PowerShell 5 writes
+        `command > file` as UTF-16 (starts with bytes FF FE), e.g. a commit.txt
+        made with `git rev-parse --short HEAD > commit.txt`.
+    """
+    with open(path, "rb") as f:
+        raw = f.read()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    return raw.decode("utf-8-sig", errors="replace")
+
+
 def section(text: str, start: str, end: str | None = None) -> str:
     """Part of a report between two marker lines (for NOTES.md)."""
     if start not in text:
@@ -149,8 +162,7 @@ def main():
     commit, dirty = git_info()
     commit_file = os.path.join(folder, "commit.txt")
     if args.only_compare and os.path.exists(commit_file):
-        with open(commit_file, encoding="utf-8") as f:       # keep the commit the results came from
-            first = f.readline().strip()
+        first = read_text(commit_file).splitlines()[0].strip()   # keep the commit the results came from
         commit, dirty = first.split(" ")[0] or "unknown", "uncommitted" in first
     if not args.only_compare:
         if dirty:

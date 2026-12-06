@@ -28,3 +28,28 @@ none of them has a star's size, but their boxes overlap
 - TODO: check on all logi + logiMix (`v1_star_merge_all`), especially logiMix where
   stars are about 150×135 px, close to the 155 px limit.
 
+## Results (generated 2026-12-06, commit 3604ea50)
+
+Selection: source=logi,logiMix, limit=200
+
+```
+SUMMARY
+  filename wrong length     :    5  (2.50%)
+  filename wrong characters :    5  (2.50%)
+  filename wrong (together) :   10  (5.00%)
+  difficulty wrong          :    1  (0.50%)
+  height wrong              :    5  (2.50%)
+  width wrong               :    5  (2.50%)
+  detection errors          :    0  (0.00%)  - their missing values are counted as wrong above
+```
+
+Compared with `v0_first200` (fixed = wrong before, right now; broken = right before, wrong now – details in compare_with_v0_first200.txt):
+
+```
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        10 (  5.0%)     10 (  5.0%)       0       0   same
+difficulty      28 ( 14.0%)      1 (  0.5%)      27       0   better
+height           5 (  2.5%)      5 (  2.5%)       0       0   same
+width            5 (  2.5%)      5 (  2.5%)       0       0   same
+```
