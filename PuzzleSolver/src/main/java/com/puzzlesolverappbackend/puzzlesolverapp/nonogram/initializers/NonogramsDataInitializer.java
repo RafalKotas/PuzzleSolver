@@ -25,9 +25,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-//@Component
+@Component
 @Profile("!test")
-//@Order(4)
+@Order(4)
 @Getter
 @Slf4j
 public class NonogramsDataInitializer implements CommandLineRunner {

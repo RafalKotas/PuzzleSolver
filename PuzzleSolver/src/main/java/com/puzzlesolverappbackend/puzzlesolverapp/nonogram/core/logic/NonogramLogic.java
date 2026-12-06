@@ -33,15 +33,13 @@ import java.util.stream.Stream;
 
 import static com.puzzlesolverappbackend.puzzlesolverapp.common.ArrayUtils.*;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.model.NonogramConstants.*;
-import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.BoardUtils.indexToSequenceCharMark;
-import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.BoardUtils.isFieldEmpty;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.BoardUtils.*;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.TooLongMergeFieldHelper.collectColouredSequencesRanges;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.util.NonogramParametersComparatorHelper.sequencesRangesEqual;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.util.NonogramSolverUtils.actualRangesDoNotContainCorrectRanges;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.enums.NonogramSolveAction.*;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.helper.log.exclusion.ExcludedSequenceLogHelper.generateLog;
-import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.utils.NonogramStatsUtils.areaInFields;
-import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.utils.NonogramStatsUtils.fieldsFilled;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.utils.NonogramStatsUtils.*;
 
 
 @Setter
@@ -627,7 +625,7 @@ public class NonogramLogic extends NonogramLogicParams {
             NonogramActionDetails currentAction = this.actionsToDoList.get(actionListIndex);
 
             if (!executeSingleActionWithValidation(actionListIndex, currentAction)
-                    || (this.guessMode == GuessMode.ENABLED && this.nonogramState.isInvalidSolution())) {
+                    && (this.guessMode == GuessMode.ENABLED && this.nonogramState.isInvalidSolution())) {
                 break;
             }
 
@@ -646,7 +644,7 @@ public class NonogramLogic extends NonogramLogicParams {
                 executeColumnAction(index, action);
             }
         } catch (Exception e) {
-            log.warn("Exception during action execution: {}", actionName, e);
+            // log.warn("Exception during action execution: {}", actionName, e);
         }
 
         return validateAgainstCorrectSolution(actionIndex, action);
@@ -804,6 +802,7 @@ public class NonogramLogic extends NonogramLogicParams {
                 case CORRECT_SEQUENCES_RANGES_WHEN_START_FROM_EDGE_INDEX_WILL_CREATE_TOO_LONG_SEQUENCE_IN_COLUMN ->
                         this.nonogramColumnLogic.correctColumnSequencesRangesWhenStartFromEdgeIndexWillCreateTooLongSequence(columnIdx);
                 case COLOUR_OVERLAPPING_FIELDS_IN_COLUMN -> this.nonogramColumnLogic.colourOverlappingFieldsInColumn(columnIdx);
+                // TODO - correct method under
                 case COLOUR_FIELDS_IF_X_WOULD_FORCE_TOO_LONG_COLOURED_FIELDS_SEQUENCE_IN_COLUMN -> this.nonogramColumnLogic.colourFieldsInColumnIfXWouldForceTooLongColouredFieldsSequence(columnIdx);
                 case EXTEND_COLOURED_FIELDS_NEAR_X_IN_COLUMN -> this.nonogramColumnLogic.extendColouredFieldsNearXToMaximumPossibleLengthInColumn(columnIdx);
                 //COLOUR_FIELDS_IN_COLUMN_IF_X_CAUSES_ASSIGNMENT_CONFLICT
@@ -812,7 +811,7 @@ public class NonogramLogic extends NonogramLogicParams {
                 case PLACE_XS_AT_TOO_SHORT_EMPTY_SEQUENCES_IN_COLUMN -> this.nonogramColumnLogic.placeXsColumnAtTooShortEmptySequences(columnIdx);
                 case PLACE_XS_IF_O_WILL_MERGE_NEAR_FIELDS_TO_TOO_LONG_COLOURED_SEQUENCE_IN_COLUMN -> this.nonogramColumnLogic.placeXsColumnIfOWillMergeNearFieldsToTooLongColouredSequence(columnIdx);
                 case PLACE_XS_IF_O_NEAR_X_WILL_BEGIN_TOO_LONG_POSSIBLE_COLOURED_SEQUENCE_IN_COLUMN -> this.nonogramColumnLogic.placeXsColumnIfONearXWillBeginTooLongPossibleColouredSequence(columnIdx);
-                case PREVENT_EXTENDING_COLOURED_SEQUENCE_TO_EXCESS_LENGTH_IN_COLUMN -> this.nonogramColumnLogic.preventExtendingColouredSequenceToExcessLengthInColumn(columnIdx);
+                // case PREVENT_EXTENDING_COLOURED_SEQUENCE_TO_EXCESS_LENGTH_IN_COLUMN -> this.nonogramColumnLogic.preventExtendingColouredSequenceToExcessLengthInColumn(columnIdx);
                 case MARK_AVAILABLE_FIELDS_IN_COLUMN -> this.nonogramColumnLogic.markAvailableFieldsInColumn(columnIdx);
                 default -> {
                     // empty

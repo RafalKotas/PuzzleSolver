@@ -11,14 +11,12 @@ import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.helper.solve.Sequence
 import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.helper.solve.SequenceRangeCorrectionWhenMetXHelper;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static com.puzzlesolverappbackend.puzzlesolverapp.common.ArrayUtils.deepCopy;
 import static com.puzzlesolverappbackend.puzzlesolverapp.common.ArrayUtils.rangeLength;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.BoardUtils.isFieldColoured;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.BoardUtils.isFieldWithX;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.TooLongMergeFieldHelper.collectColouredSequencesRanges;
 
 @Slf4j
@@ -324,6 +322,7 @@ public class RowSequencesCorrectionHelperImpl extends CommonRangeCorrectionHelpe
         List<List<Integer>> rowSequencesRanges = deepCopy(nonogramRowLogic.getRowsSequencesRanges().get(rowIdx));
         List<Integer> rowSequencesLengths = nonogramRowLogic.getNonogramRules().getRowSequencesLengths().get(rowIdx);
         List<List<Integer>> colouredRanges = collectColouredSequencesRanges(nonogramRowLogic.getNonogramSolutionBoard(), rowIdx, true);
+        List<Integer> separators = buildSeparators(colouredRanges, rowIdx);
 
         List<List<Integer>> initialSequencesRanges = deepCopy(rowSequencesRanges);
 
@@ -331,8 +330,8 @@ public class RowSequencesCorrectionHelperImpl extends CommonRangeCorrectionHelpe
         boolean hasChanged;
 
         do {
-            hasChanged = processDirection(colouredRanges, rowSequencesRanges, rowSequencesLengths, true);
-            hasChanged |= processDirection(colouredRanges, rowSequencesRanges, rowSequencesLengths, false);
+            hasChanged = processDirection(colouredRanges, separators, rowSequencesRanges, rowSequencesLengths, true);
+            hasChanged |= processDirection(colouredRanges, separators, rowSequencesRanges, rowSequencesLengths, false);
 
             hasChangedGlobal |= hasChanged;
         } while (hasChanged);
@@ -340,6 +339,7 @@ public class RowSequencesCorrectionHelperImpl extends CommonRangeCorrectionHelpe
         if (hasChangedGlobal) {
             List<List<Integer>> updatedSequencesRanges = deepCopy(rowSequencesRanges);
 
+            nonogramRowLogic.getRowsSequencesRanges().set(rowIdx, updatedSequencesRanges);
             String tmpLog = SequenceRangeCorrectionWhenMatchingFieldsToSequencesLogHelper.generateLog(
                     true,
                     rowIdx,
@@ -357,11 +357,42 @@ public class RowSequencesCorrectionHelperImpl extends CommonRangeCorrectionHelpe
         }
     }
 
-    private boolean processDirection(List<List<Integer>> colouredRanges, List<List<Integer>> rowSequencesRanges,
-                                     List<Integer> rowSequencesLengths, boolean fromRight) {
+    private List<Integer> buildSeparators(List<List<Integer>> colouredRanges, int rowIdx) {
+        List<Integer> separators = new ArrayList<>();
 
-        Map<Integer, List<Integer>> colouredToSeqs = collectMatchingSequences(colouredRanges, rowSequencesRanges, rowSequencesLengths, fromRight);
+        for (int i = 0; i < colouredRanges.size() - 1; i++) {
+            int end = colouredRanges.get(i).get(1);
+            int nextStart = colouredRanges.get(i + 1).get(0);
+
+            boolean hasX = false;
+
+            for (int j = end + 1; j < nextStart; j++) {
+                if (isFieldWithX(this.nonogramRowLogic.getNonogramSolutionBoard(), new Field(rowIdx, j))) {
+                    hasX = true;
+                    break;
+                }
+            }
+
+            separators.add(hasX ? 1 : 0);
+        }
+
+        return separators;
+    }
+
+    private boolean processDirection(List<List<Integer>> colouredRanges,
+                                     List<Integer> separators,
+                                     List<List<Integer>> rowSequencesRanges,
+                                     List<Integer> rowSequencesLengths,
+                                     boolean fromRight) {
+        Map<Integer, List<Integer>> colouredToSeqs = collectMatchingSequences(
+                colouredRanges,
+                rowSequencesRanges,
+                rowSequencesLengths,
+                fromRight);
+
         filterSequences(colouredToSeqs, rowSequencesRanges.size(), fromRight);
+
+        enforceOrderingWithSeparators(colouredToSeqs, separators);
 
         return updateRanges(colouredToSeqs, colouredRanges, rowSequencesRanges, rowSequencesLengths);
     }
@@ -382,6 +413,45 @@ public class RowSequencesCorrectionHelperImpl extends CommonRangeCorrectionHelpe
                 boundary = filtered.get(0);
             }
         }
+    }
+
+    private void enforceOrderingWithSeparators(
+            Map<Integer, List<Integer>> colouredToSeqs,
+            List<Integer> separators
+    ) {
+        List<Integer> keys = new ArrayList<>(colouredToSeqs.keySet());
+        Collections.sort(keys);
+
+        // 👉 forward
+        for (int i = 0; i < keys.size() - 1; i++) {
+            if (separators.get(i) == 0) continue; // no X between coloured sequences
+
+            List<Integer> current = new ArrayList<>(colouredToSeqs.get(keys.get(i)));
+            List<Integer> next = new ArrayList<>(colouredToSeqs.get(keys.get(i + 1)));
+
+            colouredToSeqs.put(keys.get(i), current);
+            colouredToSeqs.put(keys.get(i + 1), next);
+
+            if (current == null || next == null) continue;
+
+            int minCurrent = current.stream().min(Integer::compareTo).orElse(Integer.MAX_VALUE);
+
+            next.removeIf(seq -> seq <= minCurrent);
+        }
+
+//        // 👉 backward
+//        for (int i = keys.size() - 1; i > 0; i--) {
+//            if (separators.get(i - 1) == 0) continue; // no X between coloured sequences
+//
+//            List<Integer> current = colouredToSeqs.get(keys.get(i));
+//            List<Integer> prev = colouredToSeqs.get(keys.get(i - 1));
+//
+//            if (current == null || prev == null) continue;
+//
+//            int maxPrev = prev.stream().max(Integer::compareTo).orElse(Integer.MIN_VALUE);
+//
+//            current.removeIf(seq -> seq <= maxPrev);
+//        }
     }
 
     private List<Integer> filterByBoundary(List<Integer> sequenceIds, int boundary, boolean fromRight) {

@@ -10,7 +10,7 @@ services:
       MYSQL_ROOT_PASSWORD: HubZdziuBD7aM?
       MYSQL_DATABASE: puzzles
       MYSQL_USER: puzzlesuser
-      MYSQL_PASSWORD: puzzlespassword
+      MYSQL_PASSWORD: HubZdziuBD7aM?
     healthcheck:
       test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
       interval: 10s

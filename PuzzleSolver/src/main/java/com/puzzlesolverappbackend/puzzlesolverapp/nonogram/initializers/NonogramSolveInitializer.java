@@ -13,6 +13,8 @@ import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.service.NonogramServi
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.util.*;
@@ -21,6 +23,7 @@ import static com.puzzlesolverappbackend.puzzlesolverapp.constants.SharedConstan
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.rules.NonogramRules.mapNonogramFileDetailsToNonogramRules;
 import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.utils.NonogramStatsUtils.getCompletionPercentage;
 
+// 931/952 solved (difficulty <= 3, source "logi" OR "logiMix")
 //@Component
 //@ConditionalOnProperty(
 //        prefix = "nonogram.init",
@@ -66,7 +69,7 @@ public class NonogramSolveInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
 
-        initParameters(1.0, 1.0, Arrays.asList("logi", "logiMix"));
+        initParameters(4.0, 4.0, Arrays.asList("logi", "logiMix"));
         List<Nonogram> selectedNonogramsList = nonogramRepository.selectNonogramBySourceAndDifficulty(sources,
                 difficultyRange.get(0), difficultyRange.get(1));
 

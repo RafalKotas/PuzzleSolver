@@ -7,7 +7,7 @@ import static com.puzzlesolverappbackend.puzzlesolverapp.common.ArrayUtils.range
 
 public class CommonRangeCorrectionHelper {
 
-    protected boolean updateRanges(Map<Integer, List<Integer>> colouredToSequences, List<List<Integer>> colouredRanges,
+    public boolean updateRanges(Map<Integer, List<Integer>> colouredToSequences, List<List<Integer>> colouredRanges,
                                  List<List<Integer>> sequenceRanges, List<Integer> sequenceLengths) {
         boolean hasChanged = false;
 
