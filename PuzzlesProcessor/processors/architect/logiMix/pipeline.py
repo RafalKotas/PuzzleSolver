@@ -1,0 +1,205 @@
+import cv2
+import os
+
+from processors.common.logiMix.common_preprocessing import (
+    find_largest_component,
+    extract_largest_component_region
+)
+from processors.common.utils import detect_puzzle_type_from_path
+from processors.common.logiMix.pre_pipeline import run_logi_mix_pre_pipeline
+from processors.common.ocr_digits_common import recognize_filename_digits
+from processors.common.logiMix.ocr_difficulty import filter_star_components
+
+
+from processors.architect.logiMix.debug import (
+    debug_stars_bbox,
+    debug_digit_bboxes,
+    debug_fill_cell_backgrounds,
+    debug_grid_numbering,
+    debug_grid_numbering_on_filled_background,
+    debug_houses_on_binary
+)
+
+from processors.architect.logiMix.ocr_digits import (
+    filter_digit_components,
+    split_digits,
+    ocr_top_digits,
+    ocr_left_digits
+)
+
+from processors.architect.logiMix.ocr_board import (
+    find_architect_cells,
+    sort_cells_into_grid,
+    detect_houses_in_backgrounds,
+    find_cell_backgrounds,
+    attach_backgrounds_to_grid,
+    build_architect_board
+)
+
+def get_architect_params(puzzle_id):
+    # tanksInRows / tanksInColumns digits sizes ranges
+    if puzzle_id in ["6", "6_edited"]:
+        digit_min_w = 25
+        digit_max_w = 60
+        digit_min_h = 90
+        digit_max_h = 100
+
+        cell_min_size = 120
+        cell_max_size = 155
+
+        bg_min_size = 120
+        bg_max_size = 155
+    else:
+        digit_min_w = 20
+        digit_max_w = 45
+        digit_min_h = 70
+        digit_max_h = 80
+
+        cell_min_size = 100
+        cell_max_size = 130
+
+        bg_min_size = 100
+        bg_max_size = 130
+
+    return {
+        "digit_min_w": digit_min_w,
+        "digit_max_w": digit_max_w,
+        "digit_min_h": digit_min_h,
+        "digit_max_h": digit_max_h,
+        "cell_min_size": cell_min_size,
+        "cell_max_size": cell_max_size,
+        "bg_min_size": bg_min_size,
+        "bg_max_size": bg_max_size,
+    }
+
+
+def process_architect_logi_mix(path, debug=True):
+    puzzle_type = detect_puzzle_type_from_path(path)
+
+    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug)
+
+    rotated_bin_img_cleaned = pre["rotated_bin_img_cleaned"]
+    rotated_filename_components = pre["rot_filename_components"]
+    rot_components = pre["rot_components"]
+    digits_sorted = pre["digits_sorted"]
+    output_dir = pre["output_dir"]
+    base = pre["base"]
+    year = pre["year"]
+    month = pre["month"]
+    puzzle_id = pre["puzzle_id"]
+
+    # FILENAME # 1st property
+    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "a")
+
+    # Step 13: Identify the largest connected component in the rotated image.
+    bbox, largest_mask = find_largest_component(rotated_bin_img_cleaned)
+    region, offset = extract_largest_component_region(rotated_bin_img_cleaned, bbox)
+    if debug:
+        cv2.imwrite(os.path.join(output_dir, "step14_rotated_largest_region.png"), region)
+
+    # Step 14: OCR tanksInRows & tanksInColumns
+    params = get_architect_params(puzzle_id)
+    bbox, largest_mask = find_largest_component(rotated_bin_img_cleaned)
+    region, offset = extract_largest_component_region(rotated_bin_img_cleaned, bbox)
+
+    region_left, region_top = bbox[0], bbox[1]
+
+    digit_components = filter_digit_components(
+        rot_components,
+        min_w=params["digit_min_w"],
+        max_w=params["digit_max_w"],
+        min_h=params["digit_min_h"],
+        max_h=params["digit_max_h"],
+    )
+    top_digits, left_digits = split_digits(digit_components, region_left, region_top)
+
+    tanks_in_columns = ocr_top_digits(rotated_bin_img_cleaned, top_digits)
+    tanks_in_rows = ocr_left_digits(rotated_bin_img_cleaned, left_digits)
+
+    debug_digit_bboxes(
+        rotated_bin_img_cleaned,
+        top_digits,
+        left_digits,
+        os.path.join(output_dir, "STEP_15_digit_bboxes.png")
+    )
+
+    # Step 15: Detect difficulty stars
+    stars = filter_star_components(rot_components, rotated_filename_components)
+    difficulty = len(stars)
+
+    debug_stars_bbox(
+        rotated_bin_img_cleaned,
+        stars,
+        os.path.join(output_dir, "STEP_16_stars_bbox.png")
+    )
+
+    # Step 16: Detect architect cells (large black squares)
+    cells, inv, labels = find_architect_cells(
+        region,
+        min_size=params["cell_min_size"],
+        max_size=params["cell_max_size"],
+    )
+    if debug:
+        cv2.imwrite(os.path.join(output_dir, "step17_inv.png"), inv)
+
+    backgrounds = find_cell_backgrounds(
+        inv,
+        min_size=params["bg_min_size"],
+        max_size=params["bg_max_size"],
+    )
+
+    # Step 17: Sort cells into grid
+    grid = sort_cells_into_grid(cells)
+
+    if debug:
+        debug_grid_numbering(region, grid, os.path.join(output_dir, "step18_grid_numbering.png"))
+
+    height = len(grid)
+    width = len(grid[0])
+
+    if debug:
+        filled = debug_fill_cell_backgrounds(
+            inv,
+            labels,
+            cells,
+            os.path.join(output_dir, "step17b_cell_backgrounds_filled.png")
+        )
+        debug_grid_numbering_on_filled_background(
+            filled,
+            grid,
+            os.path.join(output_dir, "step18c_grid_numbering_on_background.png")
+        )
+
+    attach_backgrounds_to_grid(grid, backgrounds)
+
+    # Step 18: Detect houses inside cells (on normal binary image)
+    house_results = detect_houses_in_backgrounds(region, grid, output_dir, debug)
+
+    debug_houses_on_binary(
+        region,
+        grid,
+        house_results,
+        os.path.join(output_dir, "STEP_19_houses_on_binary.png")
+    )
+
+    # Step 19: Build board based on grid and house_results list
+    board = build_architect_board(grid, house_results)
+
+    result = {
+        "path": path,
+        "output_dir": output_dir,
+        "base": base,
+        "source": "logiMix",
+        "year": year,
+        "month": month,
+        "difficulty": difficulty,
+        "height": height,
+        "width": width,
+        "board": board,
+        "tanksInRows": tanks_in_rows,
+        "tanksInColumns": tanks_in_columns,
+        "filename": filename,
+        "puzzle_id": puzzle_id
+    }
+
+    return result

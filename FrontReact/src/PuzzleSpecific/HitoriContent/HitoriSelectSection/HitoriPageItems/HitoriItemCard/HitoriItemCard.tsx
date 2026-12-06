@@ -1,19 +1,29 @@
-// redux
-import { connect, ConnectedProps } from "react-redux"
-import { Dispatch } from "redux"
-
-// redux - store
-import { hitoriInformation, SetSelectedHitori } from "../../../../../store/data/hitori"
-import { AppState } from "../../../../../store"
-
-// mui
-import { Card, CardContent, Typography } from "@mui/material"
-
 // react - router
 import { Link } from "react-router-dom"
 
+// redux
+import { 
+  connect, 
+  ConnectedProps 
+} from "react-redux"
+import { Dispatch } from "redux"
+
+// redux - store
+import { AppState } from "@store/index"
+import { 
+  hitoriInformation, 
+  SetSelectedHitori 
+} from "store/data/hitori"
+
+// mui - components
+import { 
+  Card, 
+  CardContent, 
+  Typography 
+} from "@mui/material"
+
 // styles
-import "./HitoriItemCard.css"
+import "PuzzleSpecific/HitoriContent/HitoriSelectSection/HitoriPageItems/HitoriItemCard/HitoriItemCard.css"
 
 interface OwnHitoriItemCardProps {
     hitoriDetails : hitoriInformation,
@@ -40,9 +50,9 @@ const HitoriItemCard : React.FC<HitoriItemCardProps> = ({hitoriDetails, displayM
   const { label, source, difficulty, height, width } = hitoriDetails
 
   const difficultyColor = (difficulty : number) => {
-      if( difficulty <= 2.0) {
+      if ( difficulty <= 2.0) {
           return "#00bb00"
-      } else if(difficulty > 2.0 && difficulty <= 3.5) {
+      } else if (difficulty > 2.0 && difficulty <= 3.5) {
           return "yellow"
       } else {
           return "red"

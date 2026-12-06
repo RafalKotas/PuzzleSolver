@@ -1,14 +1,22 @@
-// redux
+// react
 import React from "react"
-import { connect, ConnectedProps } from "react-redux"
+
+// redux
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
+import { Dispatch } from "redux"
 
 // redux - store
-import { Dispatch } from "redux"
-import { AppState } from "../../../../../../store"
-import { calculateBoardDimensionInPx, calculateCellWithBorderSize } from "../../../../../../store/layout/nonogram"
+import { AppState } from "@store/index"
+import { 
+    calculateBoardDimensionInPx, 
+    calculateCellWithBorderSize 
+} from "store/layout/nonogram"
 
-// (sub) components
-import BigSquare from "./BigSquare"
+// (sub)component(s)
+import BigSquare from "CommonComponents/AppContent/PuzzleView/NonogramView/NonogramDisplay/NonogramBoard/BigSquare"
 
 interface OwnBoardBigRowProps {
     rowNo: number
@@ -39,7 +47,9 @@ const BoardBigRow : React.FC<BoardBigRowProps> = ({rowNo,
     selectedNonogram, boardWidth, cellOverallSize, bigSquareAdditionalBorder}) => {
     
     let bigRowHeightInCells = Math.min(5, selectedNonogram ? selectedNonogram.height - rowNo : 5)
-    let bigRowHeightPx = bigRowHeightInCells * cellOverallSize + bigSquareAdditionalBorder 
+    let bigRowHeightPx = bigRowHeightInCells * cellOverallSize + bigSquareAdditionalBorder
+
+    const renderCond = ((colNo : number) => colNo % 5 === 0)
 
     return (
         <div 
@@ -53,15 +63,14 @@ const BoardBigRow : React.FC<BoardBigRowProps> = ({rowNo,
         >
             {
                 selectedNonogram && Array.from(Array(selectedNonogram.width).keys()).map((colNo : number) => {
-                    if(colNo % 5 === 0) {
-                        return <BigSquare
+                    return renderCond(colNo) && 
+                        <BigSquare
                             key={"big-square-rowNo-" + rowNo + "-colNo-" + colNo}
                             firstRowNoInBigSquare={rowNo} 
                             firstColNoInBigSquare={colNo} 
                             bigSquareHeightInCells={bigRowHeightInCells}
                         />
                         //bigSquare max 5x5 fields, place rows column by column (flexDirection: "column")
-                    } else return <React.Fragment></React.Fragment>
                 })
             }
         </div>  

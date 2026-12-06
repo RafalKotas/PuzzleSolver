@@ -1,23 +1,39 @@
 // react
 import React, { useEffect } from "react"
+
+// react - router
 import { useParams } from "react-router-dom"
 
-import axios from "axios"
-
-// (sub) components
-import NonogramDisplay from "../NonogramDisplay/NonogramDisplay"
-import NonogramActions from "./NonogramActions/NonogramActions"
-import SelectNonogramArrow from "./SelectNonogramArrow/SelectNonogramArrow"
-import { faSquareCaretLeft, faSquareCaretRight } from "@fortawesome/free-solid-svg-icons"
-
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../../store"
-import { findNextNonogramName, findPreviousNonogramName, selectedNonogramDetails, SetSelectedNonogram } from "../../../../../store/data/nonogram"
-import { InitializeSolverData } from "../../../../../store/puzzleLogic/nonogram"
+import { AppState } from "@store/index"
+import { 
+    findNextNonogramName, 
+    findPreviousNonogramName, 
+    selectedNonogramDetails, 
+    SetSelectedNonogram 
+} from "store/data/nonogram"
+import { SetNonogramRelatedLogicData } from "store/puzzleLogic/nonogram"
+
+// (sub)component(s)
+import NonogramDisplay from "CommonComponents/AppContent/PuzzleView/NonogramView/NonogramDisplay/NonogramDisplay"
+import NonogramActions from "CommonComponents/AppContent/PuzzleView/NonogramView/SolverView/NonogramActions/NonogramActions"
+import SelectNonogramArrow from "CommonComponents/AppContent/PuzzleView/NonogramView/SolverView/SelectNonogramArrow/SelectNonogramArrow"
+
+// services
+import NonogramLogicService from "services/nonogram/nonogram.logic.service"
+
+// fortawesome
+import { faSquareCaretLeft, faSquareCaretRight } from "@fortawesome/free-solid-svg-icons"
+
+// axios
+import axios from "axios"
 
 // styles
 import "./NonogramSolverView.css"
@@ -34,7 +50,7 @@ const mapStateToProps = (state: AppState) => ({
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
     setSelectedNonogram: (nonogram: selectedNonogramDetails | null) => dispatch(SetSelectedNonogram(nonogram)),
-    initializeSolverData: (rowsSequences: number[][], columnsSequences: number[][]) => dispatch(InitializeSolverData(rowsSequences, columnsSequences)),
+    setNonogramRelatedLogicData: (nonogramRelatedLogicData: any) => dispatch(SetNonogramRelatedLogicData(nonogramRelatedLogicData))
 })
 
 const connector = connect(mapStateToProps, mapDispatchToProps)
@@ -44,43 +60,62 @@ type NonogramSolverViewPropsFromRedux = ConnectedProps<typeof connector>
 type NonogramSolverViewProps = NonogramSolverViewPropsFromRedux & OwnNonogramSolverViewProps
 
 const NonogramSolverView : React.FC<NonogramSolverViewProps> = ({ selectedNonogram, previousNonogramFilename, nextNonogramFilename, 
-    setSelectedNonogram, initializeSolverData
+    setSelectedNonogram, setNonogramRelatedLogicData
      }) => {
-
-        useEffect(() => {
-
-            //eslint-disable-next-line
-        }, [selectedNonogram?.filename])
 
     const params = useParams()
 
-    const nonogramPath = "../../resources/Nonograms/" + params.filename + ".json"
+    const nonogramPath = "/resources/Nonograms/" + params.filename + ".json"
 
-    console.log("selected nonogram: ")
-    console.log(selectedNonogram)
-
+    // TODO cache result
     useEffect(() => {
+        axios.get(nonogramPath)
+            .then((response: { data: selectedNonogramDetails }) => {
+                const nonogramFromResponse = response.data
 
-        axios.get(nonogramPath).then((response: { data: selectedNonogramDetails }) => {
-            let nonogramFromResponse = response.data
-            if (nonogramFromResponse) {
-                if (params.filename) {
+                if (params.filename && params.filename !== nonogramFromResponse.filename) {
                     nonogramFromResponse.filename = params.filename
                 }
+
                 setSelectedNonogram(nonogramFromResponse)
-                initializeSolverData(nonogramFromResponse.rowSequences, nonogramFromResponse.columnSequences)
-            }
-        })
+            })
+            .catch((error) => {
+                console.error("Error fetching nonogram file (NonogramSolverView):", error)
+            });
+        // TODO unsubscribe
+    }, [nonogramPath, params.filename, setSelectedNonogram])
 
-    }, [nonogramPath, setSelectedNonogram, params.filename])
+    // TODO (2 queries, useEffects - too many)
+    useEffect(() => {
+        if (!selectedNonogram) return;
 
-    const renderCondition = () => selectedNonogram && params.filename && selectedNonogram.filename === params.filename
+        const initData = {
+            filename: selectedNonogram.filename,
+            rowSequences: selectedNonogram.rowSequences,
+            columnSequences: selectedNonogram.columnSequences,
+            height: selectedNonogram.height,
+            width: selectedNonogram.width
+        };
+
+        NonogramLogicService.initializeNonogramLogic(initData)
+            .then((initResponse) => {
+                setNonogramRelatedLogicData(initResponse.data)
+            })
+            .catch((error) => {
+                console.error("Error initializing nonogram logic:", error)
+            });
+
+    }, [selectedNonogram, setNonogramRelatedLogicData]);
+
+    const renderCondition = !!selectedNonogram && !!selectedNonogram.rowSequences &&!!selectedNonogram.columnSequences &&
+            selectedNonogram.filename === params.filename;
+
 
     return (
         <div id="selected-nonogram-view">
             {
-                renderCondition() ?
-                    <React.Fragment>
+                renderCondition &&
+                    <>
                         <SelectNonogramArrow 
                             arrowIcon={faSquareCaretLeft}
                             fileName={previousNonogramFilename}
@@ -100,10 +135,7 @@ const NonogramSolverView : React.FC<NonogramSolverViewProps> = ({ selectedNonogr
                             fileName={nextNonogramFilename}
                         />
                         <NonogramActions />
-                    </React.Fragment>
-                    : <React.Fragment>
-
-                    </React.Fragment>
+                    </>
             }
         </div>
     )

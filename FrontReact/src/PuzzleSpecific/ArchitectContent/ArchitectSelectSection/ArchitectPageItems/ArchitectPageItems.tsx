@@ -2,20 +2,33 @@
 import React from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../store"
-import { displayModes, SetCurrentPage, SetDisplayMode } from "../../../../store/display"
-import { architectSortFiltersNames, selectFilterNamePriorityIndicator } from "../../../../store/filters/architect"
-import { architectInformation, selectListFromMode } from "../../../../store/data/architect"
+import { AppState } from "@store/index"
+import { 
+    displayModes, 
+    SetCurrentPage, 
+    SetDisplayMode 
+} from "store/display"
+import { 
+    architectSortFiltersNames, 
+    selectFilterNamePriorityIndicator 
+} from "store/filters/architect"
+import { 
+    architectInformation, 
+    selectListFromMode 
+} from "store/data/architect"
 
-// (sub) components
-import ArchitectItemCard from "./ArchitectItemCard/ArchitectItemCard"
+// (sub)component(s)
+import ArchitectItemCard from "PuzzleSpecific/ArchitectContent/ArchitectSelectSection/ArchitectPageItems/ArchitectItemCard/ArchitectItemCard"
 
-// other (functions)
-import commonFunctions from "../../../../functions"
+// functions
+import commonFunctions from "functions"
 
 const mapStateToProps = (state: AppState) => ({
     
@@ -76,13 +89,13 @@ const ArchitectPageItems : React.FC<ArchitectPageItemsProps> = ({
     const puzzleDetailsSortFunction = (filterKey : string, direction: string) => {
         
         return function(puzzleA : architectInformation, puzzleB : architectInformation) {
-                if(filterKey in puzzleA) {
+                if (filterKey in puzzleA) {
                     let key = filterKey as keyof architectInformation
-                    if(typeof(puzzleA[key]) === "string" && typeof(puzzleB[key]) === "string") {
+                    if (typeof(puzzleA[key]) === "string" && typeof(puzzleB[key]) === "string") {
                         let [puzzleAstrProp, puzzleBstrProp] = [puzzleA[key] as string, puzzleB[key] as string]
                         return direction === "ascending" ? puzzleAstrProp.localeCompare(puzzleBstrProp) : 
                             puzzleBstrProp.localeCompare(puzzleAstrProp) 
-                    } else if(typeof(puzzleA[key]) === "number" && typeof(puzzleB[key]) === "number") {
+                    } else if (typeof(puzzleA[key]) === "number" && typeof(puzzleB[key]) === "number") {
                         let [puzzleAnumbProp, puzzleBnumbProp] = [puzzleA[key] as number, puzzleB[key] as number]
                         let ascendingValue = puzzleAnumbProp - puzzleBnumbProp
                         let descendingValue = puzzleBnumbProp - puzzleAnumbProp
@@ -90,10 +103,10 @@ const ArchitectPageItems : React.FC<ArchitectPageItemsProps> = ({
                     }
                 } else if (Object.keys(otherSortFilters).includes(filterKey)) {
                     let filterDetails = otherSortFilters[filterKey]
-                    if(filterDetails.type === "number") {
+                    if (filterDetails.type === "number") {
                         let ascending = filterDetails.sortFunctionNumber(puzzleA) - filterDetails.sortFunctionNumber(puzzleB)
                         return direction === "ascending" ? ascending : -1 * ascending
-                    } else if(filterDetails.type === "string") {
+                    } else if (filterDetails.type === "string") {
                         let ascending = filterDetails.sortFunctionString(puzzleA).localeCompare(filterDetails.sortFunctionString(puzzleB))
                         return direction === "ascending" ? ascending : -1 * ascending
                     }

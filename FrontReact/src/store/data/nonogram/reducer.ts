@@ -66,7 +66,6 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
                 nonogramsList: action.payload.nonogramsList
             }
         case SET_SELECTED_NONOGRAM:
-            console.log("set selected nonogram action triggered")
             return {...state,
                 selectedNonogram: action.payload.updatedNonogram
             }
@@ -102,6 +101,14 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
                 nextCreatedNonogramFileNumber: state.nextCreatedNonogramFileNumber + 1,
                 createdNonogramsList: [...state.createdNonogramsList, {
                     ...nonogramToSave,
+                    publication: {
+                        year: nonogramToSave.year,
+                        month: nonogramToSave.month,
+                    },
+                    dimensions: {
+                        height: nonogramToSave.height,
+                        width: nonogramToSave.width
+                    },
                     rowSequences: Array.from({length: nonogramToSave.height}, () => [0]),
                     columnSequences: Array.from({length: nonogramToSave.width}, () => [0])
                 }]
@@ -137,14 +144,14 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
 
             let updatedSequences
 
-            if(state.selectedNonogram) {
+            if (state.selectedNonogram) {
 
                 updatedSequences = state.selectedNonogram[ section ][index]
 
                 //if changing last sequence in row/column
-                if(seqNo === state.selectedNonogram[ section ][index].length - 1) {
+                if (seqNo === state.selectedNonogram[ section ][index].length - 1) {
                     let elementsBeforeSeq = state.selectedNonogram[ section ][index].slice(0, -1)
-                    if(value !== 0) {
+                    if (value !== 0) {
                         updatedSequences = [...elementsBeforeSeq, value, 0]
                     } else {
                         updatedSequences = [...elementsBeforeSeq, 0]
@@ -154,7 +161,7 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
                 else {
                     let elementsBeforeSeq = state.selectedNonogram[ section ][ index ].slice(0, seqNo)
                     let elementsAfterSeq = state.selectedNonogram[ section ][ index ].slice(seqNo + 1)
-                    if(value !== 0) {
+                    if (value !== 0) {
                         updatedSequences = [...elementsBeforeSeq, value, ...elementsAfterSeq]
                     } else {
                         updatedSequences = [...elementsBeforeSeq, ...elementsAfterSeq]
@@ -181,7 +188,7 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
                 return state
             }
         case PREVIEW_NONOGRAM:
-            if(state.selectedNonogram) {
+            if (state.selectedNonogram) {
                 let updatedColumnsSequencesPreview = state.selectedNonogram.columnSequences.map((sequences) => {
                     return sequences.length !== 1 ? sequences.filter((sequence, index) => {
                         return sequence !== 0
@@ -207,7 +214,7 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
                 }
             }
         case CLOSE_PREVIEW_NONOGRAM:
-            if(state.selectedNonogram) {
+            if (state.selectedNonogram) {
                 let updatedColumnsSequences = state.selectedNonogram.columnSequences.map((sequences) => {
                     return sequences[sequences.length - 1] === 0 ? sequences : [...sequences, 0]
                 })
@@ -245,7 +252,7 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
                 nonogramCorrect: action.payload.correct
             }
         case ADD_ROWS:
-            if(state.selectedNonogram) {
+            if (state.selectedNonogram) {
                 let { startRowAddIdx, endRowAddIdx } = action.payload
                 let rowsToAddNumber = endRowAddIdx - startRowAddIdx + 1
                 let rowsToAdd = Array.from({length: rowsToAddNumber}, () => [0])
@@ -269,8 +276,8 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
             }
         case REMOVE_ROWS:
             let { startRowRemoveIdx, endRowRemoveIdx } = action.payload
-            if(state.selectedNonogram) {
-                if((endRowRemoveIdx - startRowRemoveIdx + 1) >= state.selectedNonogram.height) {
+            if (state.selectedNonogram) {
+                if ((endRowRemoveIdx - startRowRemoveIdx + 1) >= state.selectedNonogram.height) {
                     return {
                         ...state
                     }
@@ -293,7 +300,7 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
                 }
             }
         case ADD_COLUMNS:
-            if(state.selectedNonogram) {
+            if (state.selectedNonogram) {
                 let { startColumnAddIdx, endColumnAddIdx } = action.payload
                 let columnsToAddNumber = endColumnAddIdx - startColumnAddIdx + 1
                 let columnsToAdd = Array.from({length: columnsToAddNumber}, () => [0])
@@ -317,8 +324,8 @@ export const nonogramDataReducer: Reducer<NonogramDataState, NonogramDataActionT
             }
         case REMOVE_COLUMNS:
             let { startColumnRemoveIdx, endColumnRemoveIdx } = action.payload
-            if(state.selectedNonogram) {
-                if((endColumnRemoveIdx - startColumnRemoveIdx + 1) >= state.selectedNonogram.width) {
+            if (state.selectedNonogram) {
+                if ((endColumnRemoveIdx - startColumnRemoveIdx + 1) >= state.selectedNonogram.width) {
                     return {
                         ...state
                     }
@@ -353,7 +360,7 @@ export const selectListFromMode = (displayState: DisplayState , nonogramDataStat
 export const selectColumnsSequencesLength = (state : NonogramDataState) => state.selectedNonogram ? state.selectedNonogram.columnSequences.length : 0
 export const selectRowsSequencesLength = (state : NonogramDataState) => state.selectedNonogram ? state.selectedNonogram.rowSequences.length : 0
 
-export const selectArea = (nonogram : nonogramInformation) => nonogram.height * nonogram.width
+export const selectArea = (nonogram : nonogramInformation) => nonogram.dimensions.height * nonogram.dimensions.width
 
 export const selectedNonogramDifficulty = (state: NonogramDataState) =>  state.selectedNonogram ? state.selectedNonogram.difficulty : 0
 
@@ -367,13 +374,13 @@ const includeMatchString = (selectedValues : string[] , optionValue: string) => 
 
 export const findSelectedNonogramListIndex = (displayState : DisplayState, dataState : NonogramDataState, filterState: NonogramFiltersState) => {
     let nonogram : selectedNonogramDetails | null = null
-    if(dataState.mode === "READ") {
+    if (dataState.mode === "READ") {
         nonogram = dataState.selectedNonogram
     } else {
         nonogram = dataState.createdNonogram
     }
 
-    if(nonogram) {
+    if (nonogram) {
         let list = sortedNonogramsWhichMetSelectedFilters(displayState, dataState, filterState)
         return list.reduce((previousIndex, currentValue, currentIndex) => {
             return (nonogram && currentValue.filename === nonogram.filename) ? currentIndex : previousIndex
@@ -386,7 +393,7 @@ export const findSelectedNonogramListIndex = (displayState : DisplayState, dataS
 export const findPreviousNonogramName = (displayState : DisplayState, dataState : NonogramDataState, filterState: NonogramFiltersState) => {
     let list = sortedNonogramsWhichMetSelectedFilters(displayState, dataState, filterState)
     let nonogramListIndex = findSelectedNonogramListIndex(displayState, dataState, filterState)
-    if(nonogramListIndex > list.length - 1 || nonogramListIndex <= 0) {
+    if (nonogramListIndex > list.length - 1 || nonogramListIndex <= 0) {
         return null
     } else {
         return list[nonogramListIndex - 1].filename
@@ -396,7 +403,7 @@ export const findPreviousNonogramName = (displayState : DisplayState, dataState 
 export const findNextNonogramName = (displayState: DisplayState, dataState : NonogramDataState, filterState: NonogramFiltersState) => {
     let list = sortedNonogramsWhichMetSelectedFilters(displayState, dataState, filterState)
     let nonogramListIndex = findSelectedNonogramListIndex(displayState, dataState, filterState)
-    if(nonogramListIndex >= list.length - 1 || nonogramListIndex < 0) {
+    if (nonogramListIndex >= list.length - 1 || nonogramListIndex < 0) {
         return null
     } else {
         return list[nonogramListIndex + 1].filename
@@ -410,25 +417,34 @@ export const sortedNonogramsWhichMetSelectedFilters = (displayState: DisplayStat
 
 export const selectNonogramsWhichMetSelectedFilters = (displayState: DisplayState, dataState : NonogramDataState, filtersState : NonogramFiltersState) => {
     let initialNonogramsList = displayState.mode === "READ" ? dataState.nonogramsList : dataState.createdNonogramsList
-    
-    console.log("mode: " + displayState.mode)
-    console.log(initialNonogramsList)
 
-    if(displayState.mode === "READ") {
+    if (displayState.mode === "READ") {
         let selectionFilters = extractSelectionFilters(filtersState)
 
         return initialNonogramsList.filter((nonogramInfo : nonogramInformation) => {
             let matchesSource = includeMatchString(selectionFilters.selectedSources, nonogramInfo.source)
-            let matchesYear = includeMatchString(selectionFilters.selectedYears, nonogramInfo.year)
-            let matchesMonth = includeMatchString(selectionFilters.selectedMonths, nonogramInfo.month)
+            let matchesYear = includeMatchString(selectionFilters.selectedYears, nonogramInfo.publication.year)
+            let matchesMonth = includeMatchString(selectionFilters.selectedMonths, nonogramInfo.publication.month)
             let matchesDifficulties = includeMatchNumber(selectionFilters.selectedDifficulties, nonogramInfo.difficulty)
-            let matchesWidths = includeMatchNumber(selectionFilters.selectedWidths, nonogramInfo.width)
-            let matchesHeights = includeMatchNumber(selectionFilters.selectedHeights, nonogramInfo.height)
-            return matchesSource && matchesYear && matchesMonth && matchesDifficulties && matchesWidths && matchesHeights
+            let matchesWidths = includeMatchNumber(selectionFilters.selectedWidths, nonogramInfo.dimensions.width)
+            let matchesHeights = includeMatchNumber(selectionFilters.selectedHeights, nonogramInfo.dimensions.height)
+            let matchesAll = matchesSource && matchesYear && matchesMonth && matchesDifficulties && matchesWidths && matchesHeights
+            return matchesAll
         })
     } else {
         return initialNonogramsList
     }
+}
+
+const sortedNonograms = (nonogramFiltersState : NonogramFiltersState, listOfNonograms : nonogramInformation[]) => {
+
+    let sorted = listOfNonograms.sort((nonogramA, nonogramB) => {
+        let reducedFunc =  nonogramFiltersState.sortFilters.reduce((prevValue, currValue) => {
+            return prevValue || nonogramDetailsSortFunction(currValue.filterName, currValue.sortDirection)(nonogramA, nonogramB)
+        }, 0 as any)
+        return reducedFunc
+    })
+    return sorted
 }
 
 const areaCalculator = (nonogram : nonogramInformation) => selectArea(nonogram)
@@ -450,41 +466,47 @@ const otherSortFilters : Record<string, numberSortFilter | stringSortFilter> = {
     }
 }
 
-const nonogramDetailsSortFunction = (filterKey : string, direction: string) => {
-        
-    return function(nonogramA : nonogramInformation, nonogramB : nonogramInformation) {
-            if(filterKey in nonogramA) {
-                let key = filterKey as keyof nonogramInformation
-                if(typeof(nonogramA[key]) === "string" && typeof(nonogramB[key]) === "string") {
-                    let [nAstr, nBstr] = [nonogramA[key] as string, nonogramB[key] as string]
-                    return direction === "ascending" ? nAstr.localeCompare(nBstr) : nBstr.localeCompare(nAstr) 
-                } else if(typeof(nonogramA[key]) === "number" && typeof(nonogramB[key]) === "number") {
-                    let [nA, nB] = [nonogramA[key] as number, nonogramB[key] as number]
-                    let ascendingValue = nA - nB
-                    let descendingValue = nB - nA
-                    return direction === "ascending" ? ascendingValue : descendingValue
-                }
-            } else if (Object.keys(otherSortFilters).includes(filterKey)) {
-                let filterDetails = otherSortFilters[filterKey]
-                if(filterDetails.type === "number") {
-                    let ascending = filterDetails.sortFunctionNumber(nonogramA) - filterDetails.sortFunctionNumber(nonogramB)
-                    return direction === "ascending" ? ascending : -1 * ascending
-                } else if(filterDetails.type === "string") {
-                    let ascending = filterDetails.sortFunctionString(nonogramA).localeCompare(filterDetails.sortFunctionString(nonogramB))
-                    return direction === "ascending" ? ascending : -1 * ascending
-                }
-            }
-            return 0
+const nonogramDetailsSortFunction = (filterKey: string, direction: string) => {
+  return function (nonogramA: nonogramInformation, nonogramB: nonogramInformation) {
+    // 🔹 Helper function — get even nested value
+    const getValue = (obj: any, key: string): any => {
+      if (key in obj) return obj[key];
+      if (obj.publication && key in obj.publication) return obj.publication[key];
+      if (obj.size && key in obj.size) return obj.size[key];
+      return undefined;
+    };
+
+    const valA = getValue(nonogramA, filterKey);
+    const valB = getValue(nonogramB, filterKey);
+
+    if (valA === undefined || valB === undefined) {
+      return 0;
     }
-}
 
-const sortedNonograms = (nonogramFiltersState : NonogramFiltersState, listOfNonograms : nonogramInformation[]) => {
+    if (typeof valA === "string" && typeof valB === "string") {
+      return direction === "ascending"
+        ? valA.localeCompare(valB)
+        : valB.localeCompare(valA);
+    } else if (typeof valA === "number" && typeof valB === "number") {
+      const diff = valA - valB;
+      return direction === "ascending" ? diff : -diff;
+    }
 
-    let sorted = listOfNonograms.sort((nonogramA, nonogramB) => {
-        let reducedFunc =  nonogramFiltersState.sortFilters.reduce((prevValue, currValue) => {
-            return prevValue || nonogramDetailsSortFunction(currValue.filterName, currValue.sortDirection)(nonogramA, nonogramB)
-        }, 0 as any)
-        return reducedFunc
-    })
-    return sorted
-}
+    if (Object.keys(otherSortFilters).includes(filterKey)) {
+      const filterDetails = otherSortFilters[filterKey];
+      if (filterDetails.type === "number") {
+        const ascending =
+          filterDetails.sortFunctionNumber(nonogramA) -
+          filterDetails.sortFunctionNumber(nonogramB);
+        return direction === "ascending" ? ascending : -ascending;
+      } else if (filterDetails.type === "string") {
+        const ascending = filterDetails
+          .sortFunctionString(nonogramA)
+          .localeCompare(filterDetails.sortFunctionString(nonogramB));
+        return direction === "ascending" ? ascending : -ascending;
+      }
+    }
+
+    return 0;
+  };
+};

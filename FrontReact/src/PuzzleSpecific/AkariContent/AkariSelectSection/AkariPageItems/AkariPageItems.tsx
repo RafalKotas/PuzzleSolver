@@ -2,20 +2,33 @@
 import React from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../store"
-import { displayModes, SetCurrentPage, SetDisplayMode } from "../../../../store/display"
-import { akariSortFiltersNames, selectFilterNamePriorityIndicator } from "../../../../store/filters/akari"
-import { akariInformation, selectListFromMode } from "../../../../store/data/akari"
+import { AppState } from "@store/index"
+import { 
+    displayModes, 
+    SetCurrentPage, 
+    SetDisplayMode 
+} from "store/display"
+import { 
+    akariSortFiltersNames, 
+    selectFilterNamePriorityIndicator 
+} from "store/filters/akari"
+import { 
+    akariInformation, 
+    selectListFromMode 
+} from "store/data/akari"
 
-// (sub) components
-import AkariItemCard from "./AkariItemCard/AkariItemCard"
+// (sub)component(s)
+import AkariItemCard from "PuzzleSpecific/AkariContent/AkariSelectSection/AkariPageItems/AkariItemCard/AkariItemCard"
 
-// other (functions)
-import commonFunctions from "../../../../functions"
+// functions
+import commonFunctions from "functions"
 
 const mapStateToProps = (state: AppState) => ({
     
@@ -76,13 +89,13 @@ const AkariPageItems : React.FC<AkariPageItemsProps> = ({
     const puzzleDetailsSortFunction = (filterKey : string, direction: string) => {
         
         return function(puzzleA : akariInformation, puzzleB : akariInformation) {
-                if(filterKey in puzzleA) {
+                if (filterKey in puzzleA) {
                     let key = filterKey as keyof akariInformation
-                    if(typeof(puzzleA[key]) === "string" && typeof(puzzleB[key]) === "string") {
+                    if (typeof(puzzleA[key]) === "string" && typeof(puzzleB[key]) === "string") {
                         let [puzzleAstrProp, puzzleBstrProp] = [puzzleA[key] as string, puzzleB[key] as string]
                         return direction === "ascending" ? puzzleAstrProp.localeCompare(puzzleBstrProp) : 
                             puzzleBstrProp.localeCompare(puzzleAstrProp) 
-                    } else if(typeof(puzzleA[key]) === "number" && typeof(puzzleB[key]) === "number") {
+                    } else if (typeof(puzzleA[key]) === "number" && typeof(puzzleB[key]) === "number") {
                         let [puzzleAnumbProp, puzzleBnumbProp] = [puzzleA[key] as number, puzzleB[key] as number]
                         let ascendingValue = puzzleAnumbProp - puzzleBnumbProp
                         let descendingValue = puzzleBnumbProp - puzzleAnumbProp
@@ -90,10 +103,10 @@ const AkariPageItems : React.FC<AkariPageItemsProps> = ({
                     }
                 } else if (Object.keys(otherSortFilters).includes(filterKey)) {
                     let filterDetails = otherSortFilters[filterKey]
-                    if(filterDetails.type === "number") {
+                    if (filterDetails.type === "number") {
                         let ascending = filterDetails.sortFunctionNumber(puzzleA) - filterDetails.sortFunctionNumber(puzzleB)
                         return direction === "ascending" ? ascending : -1 * ascending
-                    } else if(filterDetails.type === "string") {
+                    } else if (filterDetails.type === "string") {
                         let ascending = filterDetails.sortFunctionString(puzzleA).localeCompare(filterDetails.sortFunctionString(puzzleB))
                         return direction === "ascending" ? ascending : -1 * ascending
                     }

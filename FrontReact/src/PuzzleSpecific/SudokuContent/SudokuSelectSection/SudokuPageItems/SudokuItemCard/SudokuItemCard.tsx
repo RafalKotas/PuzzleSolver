@@ -5,21 +5,34 @@ import React from "react"
 import { Link } from "react-router-dom"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+  connect, 
+  ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { sudokuInformation, SetSelectedSudoku, SetCreatedSudoku, CopySudokuToCreatedList, CopySudokuToSolverList } from "../../../../../store/data/sudoku"
-import { AppState } from "../../../../../store"
+import { 
+  sudokuInformation, 
+  SetSelectedSudoku, 
+  SetCreatedSudoku, 
+  CopySudokuToCreatedList, 
+  CopySudokuToSolverList 
+} from "store/data/sudoku"
+import { AppState } from "@store/index"
 
-// mui
-import { Card, CardContent, Typography } from "@mui/material"
+// (sub)component(s)
+import CopySection from "PuzzleSpecific/SudokuContent/SudokuSelectSection/SudokuPageItems/SudokuItemCard/CopySection/CopySection"
 
-// (sub) components
-import CopySection from "./CopySection/CopySection"
+// mui - components
+import { 
+  Card, 
+  CardContent, 
+  Typography 
+} from "@mui/material"
 
 // styles
-import "./SudokuItemCard.css"
+import "PuzzleSpecific/SudokuContent/SudokuSelectSection/SudokuPageItems/SudokuItemCard/SudokuItemCard.css"
 
 interface OwnSudokuItemCardProps {
     sudokuDetails : sudokuInformation,
@@ -54,9 +67,9 @@ const SudokuItemCard : React.FC<SudokuItemCardProps> = ({sudokuDetails, displayM
   const { label, source, difficulty, filled } = sudokuDetails
 
   const difficultyColor = (difficulty : number) => {
-      if( difficulty <= 2.0) {
+      if ( difficulty <= 2.0) {
           return "#00bb00"
-      } else if(difficulty > 2.0 && difficulty <= 3.5) {
+      } else if (difficulty > 2.0 && difficulty <= 3.5) {
           return "yellow"
       } else {
           return "red"
@@ -64,7 +77,7 @@ const SudokuItemCard : React.FC<SudokuItemCardProps> = ({sudokuDetails, displayM
   }
 
   const setSudoku = () => {
-    if(mode === "READ") {
+    if (mode === "READ") {
       setSelectedSudoku(sudokuDetails)
     } else {
       setCreatedSudoku(sudokuDetails)

@@ -1,25 +1,42 @@
 // react
-import { useEffect, useState } from "react"
+import { 
+    useEffect, 
+    useState 
+} from "react"
 
 // redux
 import { Dispatch } from "redux"
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 
 // redux - store
-import { AppState } from "../../../../../../../store"
+import { AppState } from "@store/index"
+import { calculateFilledFields } from "store/puzzleLogic/sudoku/logic"
 
 // services
-import NonogramService from "../../../../../../../services/nonogram/nonogram.service"
+import NonogramService from "services/nonogram/nonogram.service"
+import SudokuService from "services/sudoku/sudoku.service"
 
-// mui
-import {IconButton, Button, Dialog, DialogTitle, DialogActions, DialogContent, DialogContentText, TextField} from "@mui/material"
+// mui - components
+import {
+    IconButton, 
+    Button, 
+    Dialog, 
+    DialogTitle, 
+    DialogActions, 
+    DialogContent, 
+    DialogContentText, 
+    TextField
+} from "@mui/material"
+
+// mui - icons
 import CloseIcon from "@mui/icons-material/Close"
 
-// fontawesome
+// fortawesome
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faRightLong } from "@fortawesome/free-solid-svg-icons"
-import SudokuService from "../../../../../../../services/sudoku/sudoku.service"
-import { calculateFilledFields } from "../../../../../../../store/puzzleLogic/sudoku/logic"
 
 interface OwnSaveModalProps {
     showSaveAlert: boolean,
@@ -56,7 +73,7 @@ const SaveModal : React.FC<SaveModalProps> = ({puzzleName, showSaveAlert, passSh
     }, [showSaveAlert])
 
     useEffect(() => {
-        if(checkSaveSuccess(responseText)) {
+        if (checkSaveSuccess(responseText)) {
             passShowSaveAlert(false)
             passSavedFileName(fileName)
         }
@@ -64,14 +81,14 @@ const SaveModal : React.FC<SaveModalProps> = ({puzzleName, showSaveAlert, passSh
     }, [responseText])
 
     const inputChangeHandler = (event: React.ChangeEvent<HTMLInputElement>) => {
-        if(responseText.length > 0) {
+        if (responseText.length > 0) {
             setResponseText("")
         }
         setFileName( event.target.value )
     }
 
     const keyHandler = (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if(showSaveAlert && event.key === "Enter" && fileName.length >= 3) {
+        if (showSaveAlert && event.key === "Enter" && fileName.length >= 3) {
             sendPuzzleToSave()
         }
     }
@@ -109,9 +126,9 @@ const SaveModal : React.FC<SaveModalProps> = ({puzzleName, showSaveAlert, passSh
     const sendPuzzleToSave = () => {
         switch(puzzleName) {
             case "nonogram":
-                if(selectedNonogram) {
+                if (selectedNonogram) {
                     NonogramService.saveNonogramToFile(fileName, selectedNonogram).then((response) => {
-                        if(typeof(response.data) === "string") {
+                        if (typeof(response.data) === "string") {
                             setResponseText(response.data)
                         }
                     }).catch((error) => {
@@ -123,13 +140,13 @@ const SaveModal : React.FC<SaveModalProps> = ({puzzleName, showSaveAlert, passSh
                 let sudokuToSave = mode === "READ" ? selectedSudoku : createdSudoku
                 sudokuToSave.filled = calculateFilledFields(sudokuToSave.board)
                 SudokuService.saveSudokuToFile(fileName, sudokuToSave).then((response) => {
-                    if(typeof(response.data) === "string") {
+                    if (typeof(response.data) === "string") {
                         setResponseText(response.data)
                     }
                 }).catch()
                 break
         }
-        if(selectedNonogram) {
+        if (selectedNonogram) {
             
         }
     }

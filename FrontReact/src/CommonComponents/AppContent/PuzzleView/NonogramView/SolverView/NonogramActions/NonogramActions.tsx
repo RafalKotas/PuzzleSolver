@@ -1,27 +1,41 @@
 // react
-import React from "react"
-import { useEffect, useState } from "react"
+import React, { 
+    useEffect, 
+    useState 
+} from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../../../store"
-import { maxCellSize, minCellSize, SetCellSize } from "../../../../../../store/layout/nonogram"
-import { correctnessIndicator } from "../../../../../../store/data/nonogram/types"
-import { SetCorrectness, SetEditMode, ToggleMarksVisibility, ToggleXsVisibility } from "../../../../../../store/data/nonogram"
+import { AppState } from "@store/index"
+import { 
+    maxCellSize, 
+    minCellSize, 
+    SetCellSize 
+} from "store/layout/nonogram"
+import { correctnessIndicator } from "store/data/nonogram/types"
+import { 
+    SetCorrectness, 
+    SetEditMode, 
+    ToggleMarksVisibility, 
+    ToggleXsVisibility 
+} from "store/data/nonogram"
 
-// libraries-components
-import TextField from "@material-ui/core/TextField"
+// (sub)component(s)
+import SolverActionsPanel from "CommonComponents/AppContent/PuzzleView/NonogramView/SolverView/NonogramActions/ActionsSelect/SolverActionsPanel"
+import CheckCorrectButton from "CommonComponents/AppContent/PuzzleView/NonogramView/SolverView/NonogramActions/CheckCorrectButton/CheckCorrectButton"
+
+// mui - components
+import TextField from "@mui/material/TextField"
 import { Tab, Tabs, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material"
-import CheckCorrectButton from "./CheckCorrectButton/CheckCorrectButton"
 
-// (sub) components
-import SolverActionsPanel from "./ActionsSelect/SolverActionsPanel"
-
-// other functions
-import commonFunctions from "../../../../../../functions"
+// functions
+import commonFunctions from "functions"
 
 // styles
 import "./NonogramActions.css"
@@ -59,9 +73,9 @@ type NonogramActionsProps = NonogramActionsPropsFromRedux & OwnNonogramActionsPr
 const NonogramActions : React.FC<NonogramActionsProps> = ({marksVisible, xsVisible, cellSize, setCellSize,
     selectedNonogram, setCorrectness, correctIndicator, turnOffEditMode, toggleMarksVisibility, toggleXsVisibility}) => {
 
-    type nonogramsActionsTabs = "layout" | "solver"
+    type nonogramsActionsTabs = "LAYOUT" | "SOLVER"
 
-    const [currentTab, setCurrentTab] = useState<nonogramsActionsTabs>("layout")
+    const [currentTab, setCurrentTab] = useState<nonogramsActionsTabs>("LAYOUT")
 
     useEffect(() => {
         turnOffEditMode()
@@ -70,7 +84,7 @@ const NonogramActions : React.FC<NonogramActionsProps> = ({marksVisible, xsVisib
 
     useEffect(() => {
         setCorrectness(0)
-        setCurrentTab("layout")
+        setCurrentTab("LAYOUT")
 
         //eslint-disable-next-line
     }, [selectedNonogram])
@@ -81,13 +95,13 @@ const NonogramActions : React.FC<NonogramActionsProps> = ({marksVisible, xsVisib
 
     const changeCellSize = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         let newCellSize = parseInt(event.target.value)
-        if(commonFunctions.isValueInRange(newCellSize, [minCellSize, maxCellSize])) {
+        if (commonFunctions.isValueInRange(newCellSize, [minCellSize, maxCellSize])) {
             setCellSize(newCellSize)
         }
     }
 
     const handleMarksVisibiltyChange = (event: React.MouseEvent<HTMLElement>, visibility: string) => {
-        if(visibility === "VISIBLE") {
+        if (visibility === "VISIBLE") {
             toggleMarksVisibility(true)
         } else {
             toggleMarksVisibility(false)
@@ -95,7 +109,7 @@ const NonogramActions : React.FC<NonogramActionsProps> = ({marksVisible, xsVisib
     }
 
     const handleXsVisibiltyChange = (event: React.MouseEvent<HTMLElement>, visibility: string) => {
-        if(visibility === "VISIBLE") {
+        if (visibility === "VISIBLE") {
             toggleXsVisibility(true)
         } else {
             toggleXsVisibility(false)
@@ -114,16 +128,16 @@ const NonogramActions : React.FC<NonogramActionsProps> = ({marksVisible, xsVisib
             }}
         >
             <Tab 
-                label={"layout"}
-                value={"layout"}
+                label={"LAYOUT"}
+                value={"LAYOUT"}
             />
             <Tab 
-                label={"solver"}
-                value={"solver"}
+                label={"SOLVER"}
+                value={"SOLVER"}
                 disabled={correctIndicator !== 1}
             />
         </Tabs>
-        {currentTab === "layout" && 
+        {currentTab === "LAYOUT" && 
             <React.Fragment>
                 <TextField
                     type="number"
@@ -174,7 +188,7 @@ const NonogramActions : React.FC<NonogramActionsProps> = ({marksVisible, xsVisib
             </React.Fragment>
         }
         {
-            currentTab === "solver" && <SolverActionsPanel/>
+            currentTab === "SOLVER" && <SolverActionsPanel/>
         }
     </div>)
 }

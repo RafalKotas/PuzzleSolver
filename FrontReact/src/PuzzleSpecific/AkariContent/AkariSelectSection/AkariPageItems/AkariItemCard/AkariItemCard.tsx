@@ -1,19 +1,29 @@
+// react-router
+import { Link } from "react-router-dom"
+
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+  connect, 
+  ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { akariInformation, SetSelectedAkari } from "../../../../../store/data/akari"
-import { AppState } from "../../../../../store"
+import { 
+  akariInformation, 
+  SetSelectedAkari 
+} from "store/data/akari"
+import { AppState } from "@store/index"
 
-// mui
-import { Card, CardContent, Typography } from "@mui/material"
+// mui - components
+import { 
+  Card, 
+  CardContent, 
+  Typography 
+} from "@mui/material"
 
-// react - router
-import { Link } from "react-router-dom"
-
-//styles
-import "./AkariItemCard.css"
+// styles
+import "PuzzleSpecific/AkariContent/AkariSelectSection/AkariPageItems/AkariItemCard/AkariItemCard.css"
 
 interface OwnAkariItemCardProps {
     akariDetails : akariInformation,
@@ -40,9 +50,9 @@ const AkariItemCard : React.FC<AkariItemCardProps> = ({akariDetails, displayMode
   const { label, source, difficulty, height, width } = akariDetails
 
   const difficultyColor = (difficulty : number) => {
-      if( difficulty <= 2.0) {
+      if ( difficulty <= 2.0) {
           return "#00bb00"
-      } else if(difficulty > 2.0 && difficulty <= 3.5) {
+      } else if (difficulty > 2.0 && difficulty <= 3.5) {
           return "yellow"
       } else {
           return "red"

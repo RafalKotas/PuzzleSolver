@@ -1,0 +1,1026 @@
+package com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.logic;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.google.gson.annotations.Expose;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.model.Field;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.model.NonogramActionDetails;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.model.NonogramBoardTemplate;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.rules.NonogramRules;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solutions.NonogramSolutionDecision;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.NonogramActionScheduler;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.NonogramBoardAccessHelper;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.NonogramSequenceRangeInferer;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.config.GuessMode;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.enums.NonogramSolveAction;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.features.common.clearing.NonogramFieldClearingHelper;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.features.solve.column.NonogramColumnLogic;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.features.solve.row.NonogramRowLogic;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.helper.debug.NonogramPrinter;
+import com.puzzlesolverappbackend.puzzlesolverapp.nonogram.helper.log.mixed.TrivialFillLogHelper;
+import jakarta.persistence.Transient;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import static com.puzzlesolverappbackend.puzzlesolverapp.common.ArrayUtils.*;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.model.NonogramConstants.*;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.BoardUtils.*;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.solver.TooLongMergeFieldHelper.collectColouredSequencesRanges;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.util.NonogramParametersComparatorHelper.sequencesRangesEqual;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.core.util.NonogramSolverUtils.actualRangesDoNotContainCorrectRanges;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.enums.NonogramSolveAction.*;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.helper.log.exclusion.ExcludedSequenceLogHelper.generateLog;
+import static com.puzzlesolverappbackend.puzzlesolverapp.nonogram.utils.NonogramStatsUtils.*;
+
+
+@Setter
+@Getter
+@Slf4j
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class NonogramLogic extends NonogramLogicParams {
+
+    private List<List<String>> correctSolutionBoard;
+    private List<List<List<Integer>>> correctRowRanges;
+    private List<List<List<Integer>>> correctColumnRanges;
+
+    private GuessMode guessMode;
+
+    private List<List<Integer>> rowsFieldsNotToInclude;
+    private List<List<Integer>> columnsFieldsNotToInclude;
+
+    private List<List<Integer>> rowsSequencesIdsNotToInclude;
+    private List<List<Integer>> columnsSequencesIdsNotToInclude;
+
+    private List<List<List<Integer>>> rowsSequencesRanges;
+    private List<List<List<Integer>>> columnsSequencesRanges;
+
+    @Expose(serialize = false)
+    @Transient
+    @JsonIgnore
+    private NonogramRowLogic nonogramRowLogic;
+
+    @Expose(serialize = false)
+    @Transient
+    @JsonIgnore
+    private NonogramColumnLogic nonogramColumnLogic;
+
+    @Expose(serialize = false)
+    @Transient
+    @JsonIgnore
+    private NonogramActionScheduler actionScheduler;
+
+    @Expose(serialize = false)
+    @Transient
+    @JsonIgnore
+    private NonogramBoardAccessHelper boardAccessHelper;
+
+    @Expose(serialize = false)
+    @Transient
+    @JsonIgnore
+    private NonogramFieldClearingHelper fieldClearingHelper;
+
+    @Expose(serialize = false)
+    @Transient
+    @JsonIgnore
+    private NonogramPrinter printer;
+
+    public NonogramLogic(NonogramRules rules, GuessMode guessMode) {
+        this.nonogramRules = rules;
+        this.actionsToDoList = generateInitialActionsToDo(rules);
+        this.actionScheduler = new NonogramActionScheduler(this.getActionsToDoList());
+
+        this.guessMode = guessMode;
+        this.logs = new ArrayList<>();
+
+        int height = rules.getHeight();
+        int width = rules.getWidth();
+
+        this.nonogramSolutionBoard = generateEmptyBoard(height, width, 1);
+        this.nonogramSolutionBoardWithMarks = generateEmptyBoard(height, width, 4);
+
+        this.rowsFieldsNotToInclude = NonogramStructureFactory.generateEmptyRows(height);
+        this.columnsFieldsNotToInclude = NonogramStructureFactory.generateEmptyColumns(width);
+
+        NonogramSequenceRangeInferer rangeInferer = new NonogramSequenceRangeInferer(
+                this.nonogramRules,
+                this.nonogramSolutionBoardWithMarks
+        );
+
+        this.rowsSequencesRanges = rangeInferer.inferInitialRowsSequencesRanges();
+        this.columnsSequencesRanges = rangeInferer.inferInitialColumnsSequencesRanges();
+
+        this.rowsSequencesIdsNotToInclude = NonogramStructureFactory.generateEmptyRows(height);
+        this.columnsSequencesIdsNotToInclude = NonogramStructureFactory.generateEmptyColumns(width);
+
+        this.nonogramState = NonogramState.buildInitialEmptyNonogramState();
+
+        this.boardAccessHelper = new NonogramBoardAccessHelper(this.getNonogramSolutionBoard());
+
+        this.nonogramRowLogic = new NonogramRowLogic(this, boardAccessHelper, actionScheduler);
+
+        this.nonogramColumnLogic = new NonogramColumnLogic(this, boardAccessHelper, actionScheduler);
+
+        this.printer = new NonogramPrinter(this);
+    }
+
+    public NonogramLogic() {
+    }
+
+    public NonogramLogic deepCopy() {
+        NonogramLogic original = this;
+
+        NonogramRules copiedRules = new NonogramRules(
+                original.getNonogramRules().getRowSequencesLengths(),
+                original.getNonogramRules().getColumnSequencesLengths(),
+                original.getNonogramRules().getHeight(),
+                original.getNonogramRules().getWidth());
+
+        NonogramLogic copy = new NonogramLogic(copiedRules, original.getGuessMode());
+
+        copy.setNonogramSolutionBoard(deepCopyBoard(original.getNonogramSolutionBoard()));
+        copy.setNonogramSolutionBoardWithMarks(deepCopyBoard(original.getNonogramSolutionBoardWithMarks()));
+
+        copy.setRowsFieldsNotToInclude(deepCopyIntegerListList(original.getRowsFieldsNotToInclude()));
+        copy.setColumnsFieldsNotToInclude(deepCopyIntegerListList(original.getColumnsFieldsNotToInclude()));
+        copy.setRowsSequencesIdsNotToInclude(deepCopyIntegerListList(original.getRowsSequencesIdsNotToInclude()));
+        copy.setColumnsSequencesIdsNotToInclude(deepCopyIntegerListList(original.getColumnsSequencesIdsNotToInclude()));
+
+        copy.setRowsSequencesRanges(deepCopyIntegerListListList(original.getRowsSequencesRanges()));
+        copy.setColumnsSequencesRanges(deepCopyIntegerListListList(original.getColumnsSequencesRanges()));
+
+        copy.setActionsToDoList(original.getActionsToDoList());
+        copy.setLogs(new ArrayList<>(original.getLogs()));
+        copy.setNonogramState(new NonogramState(original.getNonogramState().getNewStepsMade(),
+                original.getNonogramState().isInvalidSolution()));
+
+        copy.initializeHelpers();
+
+        return copy;
+    }
+
+    public void initializeHelpers() {
+        NonogramBoardAccessHelper accessHelper = new NonogramBoardAccessHelper(this);
+        NonogramFieldClearingHelper clearingHelper = new NonogramFieldClearingHelper(
+                this.getNonogramSolutionBoard(),
+                this.getNonogramSolutionBoardWithMarks(),
+                accessHelper
+        );
+        NonogramActionScheduler scheduler = new NonogramActionScheduler(this.getActionsToDoList());
+
+        NonogramRowLogic rowLogic = new NonogramRowLogic(this, accessHelper, scheduler);
+        NonogramColumnLogic columnLogic = new NonogramColumnLogic(this, accessHelper, scheduler);
+
+        this.setBoardAccessHelper(accessHelper);
+        this.setNonogramRowLogic(rowLogic);
+        this.setNonogramColumnLogic(columnLogic);
+        this.setFieldClearingHelper(clearingHelper);
+        this.setActionScheduler(scheduler);
+    }
+
+    private List<List<String>> deepCopyBoard(List<List<String>> board) {
+        List<List<String>> copy = new ArrayList<>();
+        for (List<String> row : board) {
+            copy.add(new ArrayList<>(row));
+        }
+        return copy;
+    }
+
+    private List<List<Integer>> deepCopyIntegerListList(List<List<Integer>> original) {
+        List<List<Integer>> copy = new ArrayList<>();
+        for (List<Integer> inner : original) {
+            copy.add(new ArrayList<>(inner));
+        }
+        return copy;
+    }
+
+    private List<List<List<Integer>>> deepCopyIntegerListListList(List<List<List<Integer>>> original) {
+        List<List<List<Integer>>> copy = new ArrayList<>();
+        for (List<List<Integer>> innerList : original) {
+            List<List<Integer>> innerCopy = new ArrayList<>();
+            for (List<Integer> inner : innerList) {
+                innerCopy.add(new ArrayList<>(inner));
+            }
+            copy.add(innerCopy);
+        }
+        return copy;
+    }
+
+
+    public static List<NonogramActionDetails> generateInitialActionsToDo(NonogramRules nonogramRules) {
+
+        List<NonogramActionDetails> overlappingActionsAllRows = IntStream.range(0, nonogramRules.getHeight())
+                .mapToObj(rowIdx -> new NonogramActionDetails(rowIdx, COLOUR_OVERLAPPING_FIELDS_IN_ROW, null, false))
+                .collect(Collectors.toCollection(ArrayList::new));
+        List<NonogramActionDetails> overlappingActionsAllColumns = IntStream.range(0, nonogramRules.getWidth())
+                .mapToObj(columnIdx -> new NonogramActionDetails(columnIdx, COLOUR_OVERLAPPING_FIELDS_IN_COLUMN, null, false))
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        return Stream.concat(overlappingActionsAllRows.stream(), overlappingActionsAllColumns.stream()).collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    public void clearLogs() {
+        this.logs.clear();
+    }
+
+    private List<List<String>> generateEmptyBoard(int height, int width, int emptyFieldCharRepeatCount) {
+        List<List<String>> emptyBoard = new ArrayList<>(height);
+        for (int rowIdx = 0; rowIdx < height; rowIdx++) {
+            List<String> boardRow = new ArrayList<>();
+            for (int column = 0; column < width; column++) {
+                boardRow.add(EMPTY_FIELD.repeat(emptyFieldCharRepeatCount));
+            }
+            emptyBoard.add(boardRow);
+        }
+        return emptyBoard;
+    }
+
+    public void fillTrivialRowsAndColumns() {
+        fillTrivialRows();
+        fillTrivialColumns();
+    }
+
+    private void fillTrivialRows() {
+        int width = getNonogramRules().getWidth();
+
+        for (int rowIdx = 0; rowIdx < getNonogramRules().getHeight(); rowIdx++) {
+            List<String> initialRow = getRowCopy(rowIdx);
+            boolean changed = false;
+
+            if (isRowTrivial(rowIdx)) {
+                fillTrivialRow(rowIdx, width);
+                changed = true;
+            } else if (isRowEmpty(rowIdx)) {
+                fillEmptyRow(rowIdx, width);
+                changed = true;
+            }
+
+            if (changed) {
+                List<String> updatedRow = getRowCopy(rowIdx);
+                List<Integer> sequencesLengths = getNonogramRules().getRowSequencesLengths().get(rowIdx);
+                List<List<Integer>> sequencesRanges = getRowsSequencesRanges().get(rowIdx);
+
+                this.tmpLog = TrivialFillLogHelper.generateLog(
+                        true,
+                        rowIdx,
+                        sequencesLengths,
+                        sequencesRanges,
+                        initialRow,
+                        updatedRow
+                );
+                addLog();
+            }
+        }
+    }
+
+    private boolean isRowTrivial(int rowIdx) {
+        List<Integer> rowSequencesLengths = this.getNonogramRules().getRowSequencesLengths().get(rowIdx);
+        List<List<Integer>> rowSequencesRanges = this.getRowsSequencesRanges().get(rowIdx);
+        for (int seqNo = 0; seqNo < rowSequencesLengths.size(); seqNo++) {
+            if (rowSequencesLengths.get(seqNo) != rangeLength(rowSequencesRanges.get(seqNo))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void fillTrivialRow(int rowIdx, int width) {
+        int seqNo = 0;
+        int subsequentXs = 0;
+
+        List<List<Integer>> rowSequencesRanges = getRowsSequencesRanges().get(rowIdx);
+        List<Integer> currentSequenceRange = rowSequencesRanges.get(seqNo);
+
+        for (int colIdx = 0; colIdx < width; colIdx++) {
+            Field field = new Field(rowIdx, colIdx);
+            boolean inRange = rangeInsideAnotherRange(List.of(colIdx, colIdx), currentSequenceRange);
+
+            if (inRange) {
+                subsequentXs = 0;
+                fillTrivialRowField(field, seqNo);
+                addRowFieldToExcluded(field);
+                actionScheduler.scheduleActionsBasedOnField(field, NonogramSolveAction.COLOUR_FIELD_IN_TRIVIAL_ROW);
+            } else {
+                placeXAtGivenPosition(field);
+                addRowFieldToExcluded(field);
+                addColumnFieldToExcluded(field);
+                actionScheduler.scheduleActionsBasedOnField(field, NonogramSolveAction.PLACING_X_IN_TRIVIAL_ROW);
+
+                subsequentXs++;
+                if (subsequentXs == 1 && seqNo + 1 < rowSequencesRanges.size()) {
+                    currentSequenceRange = rowSequencesRanges.get(++seqNo);
+                } else if (seqNo + 1 >= rowSequencesRanges.size()) {
+                    break;
+                }
+            }
+        }
+
+        addAllRowSequencesIdxToNotToInclude(rowIdx);
+    }
+
+    private boolean isRowEmpty(int rowIdx) {
+        return sequencesRangesEqual(this.getRowsSequencesRanges().get(rowIdx), List.of(List.of(-1, -1)));
+    }
+
+    private void fillEmptyRow(int rowIdx, int width) {
+        for (int colIdx = 0; colIdx < width; colIdx++) {
+            Field field = new Field(rowIdx, colIdx);
+            placeXAtGivenPosition(field);
+            addRowFieldToExcluded(field);
+            addColumnFieldToExcluded(field);
+
+            actionScheduler.scheduleActionsBasedOnField(field, NonogramSolveAction.PLACING_X_IN_TRIVIAL_ROW);
+        }
+
+        addAllRowSequencesIdxToNotToInclude(rowIdx);
+    }
+
+    private void addAllRowSequencesIdxToNotToInclude(int rowIdx) {
+        IntStream.range(0, this.getNonogramRules().getRowSequencesLengths().get(rowIdx).size()).boxed().forEach(seqNo -> this.addTrivialRowSequenceIdxToNotToInclude(rowIdx, seqNo));
+    }
+
+    public void addTrivialRowSequenceIdxToNotToInclude(int rowIdx, int seqIdx) {
+        if (!this.rowsSequencesIdsNotToInclude.get(rowIdx).contains(seqIdx)) {
+            this.tmpLog = generateLog(
+                    true,
+                    rowIdx,
+                    seqIdx,
+                    this.getRowCopy(rowIdx),
+                    this.getNonogramRules().getRowSequencesLengths().get(rowIdx),
+                    this.getRowsSequencesRanges().get(rowIdx)
+            );
+            addLog();
+            this.rowsSequencesIdsNotToInclude.get(rowIdx).add(seqIdx);
+            Collections.sort(this.rowsSequencesIdsNotToInclude.get(rowIdx));
+        }
+    }
+
+    private void fillTrivialRowField(Field trivialRowField, int seqNo) {
+        String seqMark = indexToSequenceCharMark(seqNo);
+        colourFieldAtGivenPosition(trivialRowField);
+        updateNonogramBoardFieldWithMarksInRow(trivialRowField, seqMark);
+    }
+
+    private void updateNonogramBoardFieldWithMarksInRow(Field field, String seqMark) {
+        int fieldRowIdx = field.getRowIdx();
+        int fieldColIdx = field.getColumnIdx();
+        String updatedRowPartFieldWithMarks = MARKED_ROW_INDICATOR + seqMark;
+        String columnPartFromFieldWithMarks = getColumnPartFromFieldWithMarks(field);
+        String updatedFieldWithMarks = updatedRowPartFieldWithMarks + columnPartFromFieldWithMarks;
+
+        this.getNonogramSolutionBoardWithMarks().get(fieldRowIdx).set(fieldColIdx, updatedFieldWithMarks);
+    }
+
+    private String getColumnPartFromFieldWithMarks(Field field) {
+        int fieldRowIdx = field.getRowIdx();
+        int fieldColIdx = field.getColumnIdx();
+        return this.getNonogramSolutionBoardWithMarks().get(fieldRowIdx).get(fieldColIdx).substring(2);
+    }
+
+    private void fillTrivialColumns() {
+        int height = getNonogramRules().getHeight();
+
+        for (int columnIdx = 0; columnIdx < getNonogramRules().getWidth(); columnIdx++) {
+            List<String> initialColumn = getColumnCopy(columnIdx);
+            boolean changed = false;
+
+            if (isColumnTrivial(columnIdx)) {
+                fillTrivialColumn(columnIdx, height);
+                changed = true;
+            } else if (isColumnEmpty(columnIdx)) {
+                fillEmptyColumn(columnIdx, height);
+                changed = true;
+            }
+
+            if (changed) {
+                List<String> updatedColumn = getColumnCopy(columnIdx);
+                List<Integer> sequencesLengths = getNonogramRules().getColumnSequencesLengths().get(columnIdx);
+                List<List<Integer>> sequencesRanges = getColumnsSequencesRanges().get(columnIdx);
+
+                this.tmpLog = TrivialFillLogHelper.generateLog(
+                        false,
+                        columnIdx,
+                        sequencesLengths,
+                        sequencesRanges,
+                        initialColumn,
+                        updatedColumn
+                );
+                addLog();
+            }
+        }
+    }
+
+    private void fillTrivialColumn(int columnIdx, int height) {
+        int seqNo = 0;
+        int subsequentXs = 0;
+
+        List<List<Integer>> colSeqRanges = getColumnsSequencesRanges().get(columnIdx);
+        List<Integer> currentRange = colSeqRanges.get(seqNo);
+
+        for (int rowIdx = 0; rowIdx < height; rowIdx++) {
+            Field field = new Field(rowIdx, columnIdx);
+            boolean inRange = rangeInsideAnotherRange(List.of(rowIdx, rowIdx), currentRange);
+
+            if (inRange) {
+                subsequentXs = 0;
+                fillTrivialColumnField(field, seqNo);
+                addColumnFieldToExcluded(field);
+                actionScheduler.scheduleActionsBasedOnField(field, NonogramSolveAction.COLOUR_FIELD_IN_TRIVIAL_COLUMN);
+            } else {
+                placeXAtGivenPosition(field);
+                addColumnFieldToExcluded(field);
+                addRowFieldToExcluded(field);
+                actionScheduler.scheduleActionsBasedOnField(field, NonogramSolveAction.PLACING_X_IN_TRIVIAL_COLUMN);
+
+                subsequentXs++;
+                if (subsequentXs == 1 && seqNo + 1 < colSeqRanges.size()) {
+                    currentRange = colSeqRanges.get(++seqNo);
+                } else if (seqNo + 1 >= colSeqRanges.size()) {
+                    break;
+                }
+            }
+        }
+
+        addAllColumnSequencesIdxToNotToInclude(columnIdx);
+    }
+
+    private void fillEmptyColumn(int columnIdx, int height) {
+        for (int rowIdx = 0; rowIdx < height; rowIdx++) {
+            Field field = new Field(rowIdx, columnIdx);
+            placeXAtGivenPosition(field);
+            addRowFieldToExcluded(field);
+            addColumnFieldToExcluded(field);
+            actionScheduler.scheduleActionsBasedOnField(field, NonogramSolveAction.PLACING_X_IN_TRIVIAL_COLUMN);
+        }
+
+        addAllColumnSequencesIdxToNotToInclude(columnIdx);
+    }
+
+    private boolean isColumnEmpty(int columnIdx) {
+        return sequencesRangesEqual(this.getColumnsSequencesRanges().get(columnIdx), List.of(List.of(-1, -1)));
+    }
+
+    private boolean isColumnTrivial(int columnIdx) {
+        List<Integer> columnSequencesLengths = this.getNonogramRules().getColumnSequencesLengths().get(columnIdx);
+        List<List<Integer>> columnSequencesRanges = this.getColumnsSequencesRanges().get(columnIdx);
+        for (int seqNo = 0; seqNo < columnSequencesLengths.size(); seqNo++) {
+            if (columnSequencesLengths.get(seqNo) != rangeLength(columnSequencesRanges.get(seqNo))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void addAllColumnSequencesIdxToNotToInclude(int columnIdx) {
+        IntStream.range(0, this.getNonogramRules().getColumnSequencesLengths().get(columnIdx).size()).boxed().forEach(seqNo -> this.addColumnSequenceIdxToNotToInclude(columnIdx, seqNo));
+    }
+
+    public void addColumnSequenceIdxToNotToInclude(int columnIdx, int seqIdx) {
+        if (!this.columnsSequencesIdsNotToInclude.get(columnIdx).contains(seqIdx)) {
+            this.tmpLog = generateLog(
+                    true,
+                    columnIdx,
+                    seqIdx,
+                    this.getColumnCopy(columnIdx),
+                    this.getNonogramRules().getColumnSequencesLengths().get(columnIdx),
+                    this.getColumnsSequencesRanges().get(columnIdx)
+            );
+            addLog();
+            this.columnsSequencesIdsNotToInclude.get(columnIdx).add(seqIdx);
+            Collections.sort(this.columnsSequencesIdsNotToInclude.get(columnIdx));
+        }
+    }
+
+    private void fillTrivialColumnField(Field trivialColumnField, int seqNo) {
+        String seqMark = indexToSequenceCharMark(seqNo);
+        colourFieldAtGivenPosition(trivialColumnField);
+        updateNonogramBoardFieldWithMarksInColumn(trivialColumnField, seqMark);
+    }
+
+    private void updateNonogramBoardFieldWithMarksInColumn(Field columnField, String seqMark) {
+        int fieldRowIdx = columnField.getRowIdx();
+        int fieldColIdx = columnField.getColumnIdx();
+        String rowPartFromFieldWithMarks = getRowPartFromFieldWithMarks(columnField);
+        String updatedColumnPartFieldWithMarks = MARKED_COLUMN_INDICATOR + seqMark;
+        String updatedFieldWithMarks = rowPartFromFieldWithMarks + updatedColumnPartFieldWithMarks;
+
+        this.nonogramSolutionBoardWithMarks.get(fieldRowIdx).set(fieldColIdx, updatedFieldWithMarks);
+    }
+
+    private String getRowPartFromFieldWithMarks(Field field) {
+        int fieldRowIdx = field.getRowIdx();
+        int fieldColIdx = field.getColumnIdx();
+        return this.nonogramSolutionBoardWithMarks.get(fieldRowIdx).get(fieldColIdx).substring(0, 2);
+    }
+
+    public void colourFieldAtGivenPosition(Field fieldToColour) {
+        int fieldColIdx = fieldToColour.getColumnIdx();
+        int fieldRowIdx = fieldToColour.getRowIdx();
+        if (boardAccessHelper.areFieldIndexesValid(fieldToColour)) {
+            this.nonogramSolutionBoard.get(fieldRowIdx).set(fieldColIdx, COLOURED_FIELD);
+        }
+    }
+
+    protected NonogramLogic addRowFieldToExcluded(Field fieldToExclude) {
+        int fieldRowIdx = fieldToExclude.getRowIdx();
+        int fieldColIdx = fieldToExclude.getColumnIdx();
+        if (boardAccessHelper.areFieldIndexesValid(fieldToExclude) && !this.rowsFieldsNotToInclude.get(fieldRowIdx).contains(fieldColIdx)) {
+            this.rowsFieldsNotToInclude.get(fieldRowIdx).add(fieldColIdx);
+            Collections.sort(this.rowsFieldsNotToInclude.get(fieldRowIdx));
+        }
+
+        return this;
+    }
+
+    public NonogramLogic addColumnFieldToExcluded(Field fieldToAdd) {
+        int fieldColIdx = fieldToAdd.getColumnIdx();
+        int fieldRowIdx = fieldToAdd.getRowIdx();
+        if (boardAccessHelper.areFieldIndexesValid(fieldToAdd) && !this.columnsFieldsNotToInclude.get(fieldColIdx)
+                .contains(fieldRowIdx)) {
+            this.columnsFieldsNotToInclude.get(fieldColIdx).add(fieldRowIdx);
+            Collections.sort(this.columnsFieldsNotToInclude.get(fieldColIdx));
+        }
+
+        return this;
+    }
+
+    public void updateCurrentAvailableChoices() {
+        List<Integer> rowFieldsNotToInclude;
+        this.availableChoices = new ArrayList<>();
+        NonogramSolutionDecision decision;
+        Field decisionField;
+
+        for (int rowIdx = 0; rowIdx < this.getNonogramRules().getHeight(); rowIdx++) {
+            rowFieldsNotToInclude = this.getRowsFieldsNotToInclude().get(rowIdx);
+            if (rowFieldsNotToInclude.size() != this.getNonogramRules().getWidth()) {
+                for (int columnIdx = 0; columnIdx < this.getNonogramRules().getWidth(); columnIdx++) {
+                    decisionField = new Field(rowIdx, columnIdx);
+                    if (isFieldEmpty(this.nonogramSolutionBoard, decisionField)) {
+                        decision = new NonogramSolutionDecision(X_FIELD, decisionField);
+                        this.availableChoices.add(decision);
+                    }
+                }
+            }
+        }
+    }
+
+    public void addAffectedRowAndColumnAfterColouringField(NonogramSolutionDecision decision) {
+        int rowIdx = decision.getDecisionField().getRowIdx();
+        int columnIdx = decision.getDecisionField().getColumnIdx();
+
+        this.actionsToDoList.add(new NonogramActionDetails(rowIdx,
+                NonogramSolveAction.CORRECT_SEQUENCES_RANGES_WHEN_MET_COLOURED_FIELDS_IN_ROW, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx,
+                NonogramSolveAction.CORRECT_SEQUENCES_RANGES_WHEN_MET_COLOURED_FIELDS_IN_COLUMN, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(rowIdx,
+                NonogramSolveAction.EXTEND_COLOURED_FIELDS_NEAR_X_IN_ROW, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx,
+                NonogramSolveAction.EXTEND_COLOURED_FIELDS_NEAR_X_IN_COLUMN, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx,
+                NonogramSolveAction.PLACE_XS_AROUND_LONGEST_SEQUENCES_IN_ROW, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx,
+                NonogramSolveAction.PLACE_XS_AROUND_LONGEST_SEQUENCES_IN_COLUMN, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(rowIdx,
+                NonogramSolveAction.MARK_AVAILABLE_FIELDS_IN_ROW, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx,
+                NonogramSolveAction.MARK_AVAILABLE_FIELDS_IN_COLUMN, COLOUR_FIELD_GUESS_OR_RECURSIVE, false));
+    }
+
+    public void addAffectedRowAndColumnAfterPlacingXAtField(NonogramSolutionDecision decision) {
+        int rowIdx = decision.getDecisionField().getRowIdx();
+        int columnIdx = decision.getDecisionField().getColumnIdx();
+
+        this.actionsToDoList.add(new NonogramActionDetails(rowIdx, NonogramSolveAction.CORRECT_SEQUENCES_RANGES_IN_ROW,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx, NonogramSolveAction.CORRECT_SEQUENCES_RANGES_IN_COLUMN,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(rowIdx, NonogramSolveAction.CORRECT_SEQUENCES_RANGES_IF_X_ON_WAY_IN_ROW,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx, NonogramSolveAction.CORRECT_SEQUENCES_RANGES_IF_X_ON_WAY_IN_COLUMN,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(rowIdx, NonogramSolveAction.EXTEND_COLOURED_FIELDS_NEAR_X_IN_ROW,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx, NonogramSolveAction.EXTEND_COLOURED_FIELDS_NEAR_X_IN_COLUMN,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(rowIdx, NonogramSolveAction.PLACE_XS_AT_TOO_SHORT_EMPTY_SEQUENCES_IN_ROW,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+        this.actionsToDoList.add(new NonogramActionDetails(columnIdx, NonogramSolveAction.PLACE_XS_AT_TOO_SHORT_EMPTY_SEQUENCES_IN_COLUMN,
+                PLACE_X_FIELD_GUESS_OR_RECURSIVE, false));
+    }
+
+    public void basicSolve() {
+        int actionListIndex = 0;
+
+        while (actionListIndex < this.actionsToDoList.size()) {
+            NonogramActionDetails currentAction = this.actionsToDoList.get(actionListIndex);
+
+            if (!executeSingleActionWithValidation(actionListIndex, currentAction)
+                    && (this.guessMode == GuessMode.ENABLED && this.nonogramState.isInvalidSolution())) {
+                break;
+            }
+
+            actionListIndex++;
+        }
+    }
+
+    private boolean executeSingleActionWithValidation(int actionIndex, NonogramActionDetails action) {
+        int index = action.getIndex();
+        NonogramSolveAction actionName = action.getActionName();
+
+        try {
+            if (getRowSolveActions().contains(actionName)) {
+                executeRowAction(index, action);
+            } else {
+                executeColumnAction(index, action);
+            }
+        } catch (Exception e) {
+            // log.warn("Exception during action execution: {}", actionName, e);
+        }
+
+        return validateAgainstCorrectSolution(actionIndex, action);
+    }
+
+    private void executeRowAction(int rowIdx, NonogramActionDetails actionDetails) {
+        copyLogicToNonogramRowLogic();
+
+        makeProperActionInRow(rowIdx, actionDetails.getActionName());
+
+        nonogramRowLogic.refreshHelpers();
+
+        copyLogicFromNonogramRowLogic();
+    }
+
+    private void executeColumnAction(int columnIdx, NonogramActionDetails actionDetails) {
+        copyLogicToNonogramColumnLogic();
+
+        makeProperActionInColumn(columnIdx, actionDetails.getActionName());
+
+        nonogramColumnLogic.refreshHelpers();
+
+        copyLogicFromNonogramColumnLogic();
+    }
+
+    private boolean validateAgainstCorrectSolution(int actionIndex, NonogramActionDetails currentActionDetails) {
+        if (correctSolutionBoard == null || correctRowRanges == null || correctColumnRanges == null) {
+            return true;
+        }
+
+        List<String> errors = new ArrayList<>();
+        validateBoardCells(errors);
+        validateRowRanges(errors);
+        validateColumnRanges(errors);
+
+        if (!errors.isEmpty()) {
+            log.error("Validation failed at action {}: {}", actionIndex, currentActionDetails);
+            errors.forEach(log::error);
+            getNonogramState().invalidateSolution();
+            return false;
+        }
+
+        return true;
+    }
+
+    private void validateBoardCells(List<String> errors) {
+        for (int row = 0; row < getNonogramSolutionBoard().size(); row++) {
+            List<String> currentRow = getNonogramSolutionBoard().get(row);
+            List<String> correctRow = correctSolutionBoard.get(row);
+
+            for (int col = 0; col < currentRow.size(); col++) {
+                String current = currentRow.get(col);
+                String correct = correctRow.get(col);
+
+                if (!current.equals("-") && !current.equals(correct)) {
+                    errors.add("Mismatch at (" + row + "," + col + ") - found: " + current + ", expected: " + correct);
+                }
+            }
+        }
+    }
+
+    private void validateRowRanges(List<String> errors) {
+        List<List<List<Integer>>> currentRowRanges = getRowsSequencesRanges();
+
+        for (int rowIdx = 0; rowIdx < currentRowRanges.size(); rowIdx++) {
+            List<List<Integer>> expected = correctRowRanges.get(rowIdx);
+            List<List<Integer>> actual = currentRowRanges.get(rowIdx);
+
+            if (actualRangesDoNotContainCorrectRanges(expected, actual)) {
+                errors.add("Row range mismatch at row " + rowIdx);
+            }
+        }
+    }
+
+    private void validateColumnRanges(List<String> errors) {
+        List<List<List<Integer>>> currentColRanges = getColumnsSequencesRanges();
+
+        for (int colIdx = 0; colIdx < currentColRanges.size(); colIdx++) {
+            List<List<Integer>> expected = correctColumnRanges.get(colIdx);
+            List<List<Integer>> actual = currentColRanges.get(colIdx);
+
+            if (actualRangesDoNotContainCorrectRanges(expected, actual)) {
+                errors.add("Column range mismatch at column " + colIdx);
+            }
+        }
+    }
+
+    public void makeProperActionInRow(int rowIdx, NonogramSolveAction actionToDoInRow) {
+        if (this.getNonogramRowLogic().getBoardAccessHelper().isRowIndexValid(rowIdx)) {
+            switch (actionToDoInRow) {
+                case CORRECT_SEQUENCES_RANGES_IN_ROW -> {
+                    this.nonogramRowLogic.correctRowSequencesRanges(rowIdx);
+                    if (this.guessMode == GuessMode.ENABLED) {
+                        invalidateSolutionIfRowSequencesWrong(rowIdx);
+                    }
+                }
+                case CORRECT_SEQUENCES_RANGES_WHEN_MET_COLOURED_FIELDS_IN_ROW -> {
+                    this.nonogramRowLogic.correctRowSequencesRangesWhenMetColouredField(rowIdx);
+                    if (this.guessMode == GuessMode.ENABLED) {
+                        invalidateSolutionIfRowSequencesWrong(rowIdx);
+                    }
+                }
+                case CORRECT_SEQUENCES_RANGES_IF_X_ON_WAY_IN_ROW -> {
+                    this.nonogramRowLogic.correctRowSequencesRangesIfXOnWay(rowIdx);
+                    if (this.guessMode == GuessMode.ENABLED) {
+                        invalidateSolutionIfRowSequencesWrong(rowIdx);
+                    }
+                }
+                case CORRECT_SEQUENCES_RANGES_WHEN_MATCHING_FIELDS_TO_SEQUENCES_IN_ROW ->
+                        this.nonogramRowLogic.correctRowSequencesRangesWhenMatchingFieldsToSequences(rowIdx);
+                case CORRECT_SEQUENCES_RANGES_WHEN_START_FROM_EDGE_INDEX_WILL_CREATE_TOO_LONG_SEQUENCE_IN_ROW ->
+                        this.nonogramRowLogic.correctRowSequencesRangesWhenStartFromEdgeIndexWillCreateTooLongSequence(rowIdx);
+                case COLOUR_OVERLAPPING_FIELDS_IN_ROW -> this.nonogramRowLogic.colourOverlappingFieldsInRow(rowIdx);
+                case COLOUR_FIELDS_IF_X_WOULD_FORCE_TOO_LONG_COLOURED_FIELDS_SEQUENCE_IN_ROW -> this.nonogramRowLogic.colourFieldsIfInRowXWouldForceTooLongColouredFieldsSequence(rowIdx);
+                case EXTEND_COLOURED_FIELDS_NEAR_X_IN_ROW -> this.nonogramRowLogic.extendColouredFieldsNearXToMaximumPossibleLengthInRow(rowIdx);
+                //COLOUR_FIELDS_IN_ROW_IF_X_CAUSES_ASSIGNMENT_CONFLICT
+                case PLACE_XS_AT_UNREACHABLE_FIELDS_IN_ROW -> this.nonogramRowLogic.placeXsRowAtUnreachableFields(rowIdx);
+                case PLACE_XS_AROUND_LONGEST_SEQUENCES_IN_ROW -> this.nonogramRowLogic.placeXsAroundLongestSequencesInRow(rowIdx);
+                case PLACE_XS_AT_TOO_SHORT_EMPTY_SEQUENCES_IN_ROW -> this.nonogramRowLogic.placeXsRowAtTooShortEmptySequences(rowIdx);
+                case PLACE_XS_IF_O_WILL_MERGE_NEAR_FIELDS_TO_TOO_LONG_COLOURED_SEQUENCE_IN_ROW -> this.nonogramRowLogic.placeXsRowIfOWillMergeNearFieldsToTooLongColouredSequence(rowIdx);
+                case PLACE_XS_IF_O_NEAR_X_WILL_BEGIN_TOO_LONG_POSSIBLE_COLOURED_SEQUENCE_IN_ROW -> this.nonogramRowLogic.placeXsRowIfONearXWillBeginTooLongPossibleColouredSequence(rowIdx);
+                case PREVENT_EXTENDING_COLOURED_SEQUENCE_TO_EXCESS_LENGTH_IN_ROW -> this.nonogramRowLogic.preventExtendingColouredSequenceToExcessLengthInRow(rowIdx);
+                case PLACE_XS_IF_COLOURING_FIELD_WILL_CAUSE_ASSIGNMENT_CONFLICT_IN_ROW -> this.nonogramRowLogic.placeXsRowIfColouringFieldWillCauseAssignmentConflict(rowIdx);
+                case MARK_AVAILABLE_FIELDS_IN_ROW -> this.nonogramRowLogic.markAvailableFieldsInRow(rowIdx);
+                default -> {
+                    // empty
+                }
+            }
+        }
+    }
+
+    public void makeProperActionInColumn(int columnIdx, NonogramSolveAction actionToDoInColumn) {
+        if (this.getNonogramRowLogic().getBoardAccessHelper().isColumnIndexValid(columnIdx)) {
+            switch (actionToDoInColumn) {
+                case CORRECT_SEQUENCES_RANGES_IN_COLUMN -> {
+                    this.nonogramColumnLogic.correctColumnSequencesRanges(columnIdx);
+                    if (this.guessMode == GuessMode.ENABLED) {
+                        invalidateSolutionIfColumnSequencesWrong(columnIdx);
+                    }
+                }
+                case CORRECT_SEQUENCES_RANGES_WHEN_MET_COLOURED_FIELDS_IN_COLUMN -> {
+                    this.nonogramColumnLogic.correctColumnSequencesRangesWhenMetColouredField(columnIdx);
+                    if (this.guessMode == GuessMode.ENABLED) {
+                        invalidateSolutionIfColumnSequencesWrong(columnIdx);
+                    }
+                }
+                case CORRECT_SEQUENCES_RANGES_IF_X_ON_WAY_IN_COLUMN -> {
+                    this.nonogramColumnLogic.correctColumnSequencesRangesIfXOnWay(columnIdx);
+                    if (this.guessMode == GuessMode.ENABLED) {
+                        invalidateSolutionIfColumnSequencesWrong(columnIdx);
+                    }
+                }
+                case CORRECT_SEQUENCES_RANGES_WHEN_MATCHING_FIELDS_TO_SEQUENCES_IN_COLUMN ->
+                        this.nonogramColumnLogic.correctColumnSequencesRangesWhenMatchingFieldsToSequences(columnIdx);
+                case CORRECT_SEQUENCES_RANGES_WHEN_START_FROM_EDGE_INDEX_WILL_CREATE_TOO_LONG_SEQUENCE_IN_COLUMN ->
+                        this.nonogramColumnLogic.correctColumnSequencesRangesWhenStartFromEdgeIndexWillCreateTooLongSequence(columnIdx);
+                case COLOUR_OVERLAPPING_FIELDS_IN_COLUMN -> this.nonogramColumnLogic.colourOverlappingFieldsInColumn(columnIdx);
+                // TODO - correct method under
+                case COLOUR_FIELDS_IF_X_WOULD_FORCE_TOO_LONG_COLOURED_FIELDS_SEQUENCE_IN_COLUMN -> this.nonogramColumnLogic.colourFieldsInColumnIfXWouldForceTooLongColouredFieldsSequence(columnIdx);
+                case EXTEND_COLOURED_FIELDS_NEAR_X_IN_COLUMN -> this.nonogramColumnLogic.extendColouredFieldsNearXToMaximumPossibleLengthInColumn(columnIdx);
+                //COLOUR_FIELDS_IN_COLUMN_IF_X_CAUSES_ASSIGNMENT_CONFLICT
+                case PLACE_XS_AT_UNREACHABLE_FIELDS_IN_COLUMN -> this.nonogramColumnLogic.placeXsColumnAtUnreachableFields(columnIdx);
+                case PLACE_XS_AROUND_LONGEST_SEQUENCES_IN_COLUMN -> this.nonogramColumnLogic.placeXsAroundLongestSequencesInColumn(columnIdx);
+                case PLACE_XS_AT_TOO_SHORT_EMPTY_SEQUENCES_IN_COLUMN -> this.nonogramColumnLogic.placeXsColumnAtTooShortEmptySequences(columnIdx);
+                case PLACE_XS_IF_O_WILL_MERGE_NEAR_FIELDS_TO_TOO_LONG_COLOURED_SEQUENCE_IN_COLUMN -> this.nonogramColumnLogic.placeXsColumnIfOWillMergeNearFieldsToTooLongColouredSequence(columnIdx);
+                case PLACE_XS_IF_O_NEAR_X_WILL_BEGIN_TOO_LONG_POSSIBLE_COLOURED_SEQUENCE_IN_COLUMN -> this.nonogramColumnLogic.placeXsColumnIfONearXWillBeginTooLongPossibleColouredSequence(columnIdx);
+                // case PREVENT_EXTENDING_COLOURED_SEQUENCE_TO_EXCESS_LENGTH_IN_COLUMN -> this.nonogramColumnLogic.preventExtendingColouredSequenceToExcessLengthInColumn(columnIdx);
+                case MARK_AVAILABLE_FIELDS_IN_COLUMN -> this.nonogramColumnLogic.markAvailableFieldsInColumn(columnIdx);
+                default -> {
+                    // empty
+                }
+            }
+        }
+    }
+
+    private void invalidateSolutionIfColumnSequencesWrong(int columnIndex) {
+        List<Integer> sequencesLengths = this.getNonogramRules().getRowSequencesLengths().get(columnIndex);
+        List<List<Integer>> columnSequencesRanges = this.nonogramColumnLogic.getColumnsSequencesRanges().get(columnIndex);
+
+        for (int seqNo = 0; seqNo < columnSequencesRanges.size(); seqNo++) {
+            if (rangeLength(columnSequencesRanges.get(seqNo)) < sequencesLengths.get(seqNo)) {
+                this.nonogramColumnLogic.getNonogramState().invalidateSolution();
+                break;
+            }
+        }
+    }
+
+    private void invalidateSolutionIfRowSequencesWrong(int rowIndex) {
+        List<Integer> sequencesLengths = this.getNonogramRules().getRowSequencesLengths().get(rowIndex);
+        List<List<Integer>> rowSequencesRanges = this.getRowsSequencesRanges().get(rowIndex);
+
+        for (int seqNo = 0; seqNo < rowSequencesRanges.size(); seqNo++) {
+            if (rangeLength(rowSequencesRanges.get(seqNo)) < sequencesLengths.get(seqNo)) {
+                this.nonogramRowLogic.getNonogramState().invalidateSolution();
+                break;
+            }
+        }
+    }
+
+    public void copyLogicFromNonogramColumnLogic() {
+        this.logs = this.nonogramColumnLogic.getLogs();
+
+        this.nonogramSolutionBoardWithMarks = this.nonogramColumnLogic.getNonogramSolutionBoardWithMarks();
+        this.nonogramSolutionBoard = this.nonogramColumnLogic.getNonogramSolutionBoard();
+
+        this.columnsSequencesRanges = copySequencesRanges(this.nonogramColumnLogic.getColumnsSequencesRanges());
+        this.columnsFieldsNotToInclude = copyTwoDeepList(this.nonogramColumnLogic.getColumnsFieldsNotToInclude());
+        this.columnsSequencesIdsNotToInclude = copyTwoDeepList(this.nonogramColumnLogic.getColumnsSequencesIdsNotToInclude());
+
+        List<NonogramActionDetails> copiedActions = new ArrayList<>(this.nonogramColumnLogic.getActionsToDoList());
+
+        this.actionsToDoList.clear();
+        this.actionsToDoList.addAll(copiedActions);
+
+        this.nonogramState = this.nonogramColumnLogic.getNonogramState();
+    }
+
+    public void copyLogicFromNonogramRowLogic() {
+        this.logs = this.nonogramRowLogic.getLogs();
+
+        this.nonogramSolutionBoardWithMarks = this.nonogramRowLogic.getNonogramSolutionBoardWithMarks();
+        this.nonogramSolutionBoard = this.nonogramRowLogic.getNonogramSolutionBoard();
+
+        this.rowsSequencesRanges = copySequencesRanges(this.nonogramRowLogic.getRowsSequencesRanges());
+        this.rowsFieldsNotToInclude = copyTwoDeepList(this.nonogramRowLogic.getRowsFieldsNotToInclude());
+        this.rowsSequencesIdsNotToInclude = copyTwoDeepList(this.nonogramRowLogic.getRowsSequencesIdsNotToInclude());
+
+        List<NonogramActionDetails> copiedActions = new ArrayList<>(this.nonogramRowLogic.getActionsToDoList());
+
+        this.actionsToDoList.clear();
+        this.actionsToDoList.addAll(copiedActions);
+
+        this.nonogramState = this.nonogramRowLogic.getNonogramState();
+    }
+
+    public void copyLogicToNonogramColumnLogic() {
+        this.nonogramColumnLogic.setNonogramState(this.getNonogramState());
+        this.nonogramColumnLogic.setLogs(this.getLogs());
+
+        this.nonogramColumnLogic.setColumnsSequencesRanges(copySequencesRanges(this.getColumnsSequencesRanges()));
+        this.nonogramColumnLogic.setColumnsSequencesIdsNotToInclude(copyTwoDeepList(this.getColumnsSequencesIdsNotToInclude()));
+
+        this.nonogramColumnLogic.setColumnsFieldsNotToInclude(copyTwoDeepList(this.getColumnsFieldsNotToInclude()));
+
+        this.nonogramColumnLogic.setNonogramSolutionBoardWithMarks(this.getNonogramSolutionBoardWithMarks());
+        this.nonogramColumnLogic.setNonogramSolutionBoard(this.getNonogramSolutionBoard());
+    }
+
+    public void copyLogicToNonogramRowLogic() {
+        this.nonogramRowLogic.setNonogramState(this.getNonogramState());
+        this.nonogramRowLogic.setLogs(this.getLogs());
+
+        this.nonogramRowLogic.setRowsSequencesRanges(copySequencesRanges(this.getRowsSequencesRanges()));
+        this.nonogramRowLogic.setRowsSequencesIdsNotToInclude(copyTwoDeepList(this.getRowsSequencesIdsNotToInclude()));
+
+        this.nonogramRowLogic.setRowsFieldsNotToInclude(copyTwoDeepList(this.getRowsFieldsNotToInclude()));
+
+        this.nonogramRowLogic.setNonogramSolutionBoardWithMarks(this.getNonogramSolutionBoardWithMarks());
+        this.nonogramRowLogic.setNonogramSolutionBoard(this.getNonogramSolutionBoard());
+    }
+
+    public boolean subSolutionBoardCorrectComparisonWithSolutionBoard(String solutionFileName) {
+        List<List<String>> subSolutionNonogramBoard = this.nonogramSolutionBoard;
+        NonogramBoardTemplate solutionBoardTemplate = new NonogramBoardTemplate(solutionFileName);
+        log.info("solution board template:");
+        solutionBoardTemplate.printBoard();
+        List<List<String>> solutionNonogramBoard = solutionBoardTemplate.getBoard();
+
+        Iterator<List<String>> subsolutionNonogramBoardIterator = subSolutionNonogramBoard.iterator();
+        Iterator<List<String>> solutionNonogramBoardIterator = solutionNonogramBoard.iterator();
+
+        while (subsolutionNonogramBoardIterator.hasNext() && solutionNonogramBoardIterator.hasNext()) {
+
+            List<String> subSolutionNonogramBoardRow = subsolutionNonogramBoardIterator.next();
+            List<String> solutionNonogramBoardRow = solutionNonogramBoardIterator.next();
+
+            log.info("rows (subSolution and solution)");
+            log.info(subSolutionNonogramBoardRow.toString());
+            log.info(solutionNonogramBoardRow.toString());
+
+            Iterator<String> subsolutionNonogramBoardRowIterator = subSolutionNonogramBoardRow.iterator();
+            Iterator<String> solutionNonogramBoardRowIterator = solutionNonogramBoardRow.iterator();
+
+            while (subsolutionNonogramBoardRowIterator.hasNext() && solutionNonogramBoardRowIterator.hasNext()) {
+                String subSolutionNonogramBoardField = subsolutionNonogramBoardRowIterator.next();
+                String solutionNonogramBoardField = solutionNonogramBoardRowIterator.next();
+
+                // "X" or "O"
+                if (subSolutionNonogramBoardField.equals(COLOURED_FIELD) && !subSolutionNonogramBoardField.equals(solutionNonogramBoardField)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public NonogramLogic placeXAtGivenPosition(Field fieldToPlaceX) {
+        int fieldColIdx = fieldToPlaceX.getColumnIdx();
+        int fieldRowIdx = fieldToPlaceX.getRowIdx();
+        if (boardAccessHelper.areFieldIndexesValid(fieldToPlaceX)) {
+            this.nonogramSolutionBoard.get(fieldRowIdx).set(fieldColIdx, X_FIELD);
+            this.nonogramSolutionBoardWithMarks.get(fieldRowIdx).set(fieldColIdx, X_FIELD_MARKED_BOARD);
+        }
+
+        return this;
+    }
+
+    public NonogramLogic setNonogramBoardRow(int rowIdx, List<String> boardRow) {
+        for (int colIdx = 0; colIdx < this.getNonogramRules().getWidth(); colIdx++) {
+            this.nonogramSolutionBoard.get(rowIdx).set(colIdx, boardRow.get(colIdx));
+        }
+        return this;
+    }
+
+    public boolean nonogramIsFullyAndCorrectSolved() {
+        if (fieldsFilled(this) != areaInFields(this)) {
+            return false;
+        }
+
+        if (!allRowsValid()) {
+            return false;
+        }
+
+        return allColumnsValid();
+    }
+
+    private boolean allRowsValid() {
+        for (int rowIdx = 0; rowIdx < this.getNonogramRules().getHeight(); rowIdx++) {
+            List<List<Integer>> expectedRanges = this.getRowsSequencesRanges().get(rowIdx);
+            List<Integer> expectedLengths = this.getNonogramRules().getRowSequencesLengths().get(rowIdx);
+
+            List<List<Integer>> actualRanges = collectColouredSequencesRanges(this.getNonogramSolutionBoard(), rowIdx, true);
+
+            if (expectedLengths.equals(List.of(0)) && actualRanges.isEmpty()) {
+                continue;
+            }
+
+            if (sequencesMismatch(expectedRanges, expectedLengths, actualRanges)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean allColumnsValid() {
+        for (int colIdx = 0; colIdx < this.getNonogramRules().getWidth(); colIdx++) {
+            List<List<Integer>> expectedRanges = this.getColumnsSequencesRanges().get(colIdx);
+            List<Integer> expectedLengths = this.getNonogramRules().getColumnSequencesLengths().get(colIdx);
+
+            List<List<Integer>> actualRanges = collectColouredSequencesRanges(this.getNonogramSolutionBoard(), colIdx, false);
+
+            if (sequencesMismatch(expectedRanges, expectedLengths, actualRanges)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean sequencesMismatch(List<List<Integer>> expectedRanges,
+                                      List<Integer> expectedLengths,
+                                      List<List<Integer>> actualRanges) {
+        if (actualRanges.size() != expectedLengths.size()) {
+            return true;
+        }
+
+        for (int i = 0; i < actualRanges.size(); i++) {
+            List<Integer> actual = actualRanges.get(i);
+            List<Integer> expected = expectedRanges.get(i);
+            int expectedLength = expectedLengths.get(i);
+
+            if (!actual.equals(expected) || rangeLength(expected) != expectedLength) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

@@ -1,27 +1,25 @@
 import axios from "axios"
-import { nonogramRelatedLogicData } from "../../store/puzzleLogic/nonogram"
+import { nonogramRelatedLogicData } from "@store/puzzleLogic/nonogram"
 
-const API_URL = "http://localhost:5000/api/nonogram/logic"
+const API_URL = "http://localhost:5003/api/nonogram/logic"
 
-const initializeSolverData = (nonogramRelatedData: nonogramRelatedLogicData) => {
-      
-    var data = JSON.stringify({
-        ...nonogramRelatedData
-    })
-
-    var initConfig = {
+const initializeNonogramLogic = (initData: {
+    filename: string,
+    rowSequences: number[][],
+    columnSequences: number[][],
+    height: number,
+    width: number
+}) => {
+    const initConfig = {
         method: "post",
-        url: API_URL + "/init",
-        headers: { 
-          "Content-Type": "application/json"
+        url: API_URL + "/initializeNonogram",
+        headers: {
+            "Content-Type": "application/json"
         },
-        params: {
+        data: initData
+    };
 
-        },
-        data: data
-    }
-
-    return axios(initConfig)
+    return axios(initConfig);
 }
 
 const colourFieldsInColumnsRange = (nonogramRelatedData: nonogramRelatedLogicData, columnBegin: number, columnEnd: number) => {
@@ -150,34 +148,12 @@ const placeXinColumnsRange  = (nonogramRelatedData: nonogramRelatedLogicData, co
     return axios(config) 
 }
 
-const testCustomSolution = (nonogramRelatedData: nonogramRelatedLogicData, solutionFileName: string) => {
-    var data = JSON.stringify({
-        ...nonogramRelatedData
-    })
+const testCustomSolution = (nonogramRelatedData: nonogramRelatedLogicData, fileName: string) => {
+    var data = JSON.stringify(nonogramRelatedData)
 
     var config = {
         method: "post",
         url: API_URL + `/customSolutionPart`,
-        headers: { 
-          "Content-Type": "application/json"
-        },
-        params: {
-            solutionFileName
-        },
-        data: data
-    }
-
-    return axios(config) 
-}
-
-const saveSolution = (nonogramRelatedData: nonogramRelatedLogicData, fileName: string) => {
-    var data = JSON.stringify({
-        ...nonogramRelatedData
-    })
-
-    var config = {
-        method: "post",
-        url: API_URL + `/saveSolution`,
         headers: { 
           "Content-Type": "application/json"
         },
@@ -188,6 +164,31 @@ const saveSolution = (nonogramRelatedData: nonogramRelatedLogicData, fileName: s
     }
 
     return axios(config) 
+}
+
+const saveSolution = (nonogramRelatedData: nonogramRelatedLogicData, fileName: string) => {
+    if (
+        !nonogramRelatedData?.nonogramRules?.rowSequencesLengths ||
+        !nonogramRelatedData?.nonogramRules?.columnSequencesLengths ||
+        !nonogramRelatedData?.nonogramSolutionBoard
+    ) {
+        return Promise.reject("Incomplete data")
+    }
+
+    const payload = {
+        fileName: "r" + fileName + ".json",
+        board: nonogramRelatedData.nonogramSolutionBoard,
+        rowSequences: nonogramRelatedData.nonogramRules.rowSequencesLengths,
+        columnSequences: nonogramRelatedData.nonogramRules.columnSequencesLengths
+    }
+
+    console.log("Saving payload:", payload)
+
+    return axios.post(`${API_URL}/saveIfCorrect`, payload, {
+        headers: {
+            "Content-Type": "application/json"
+        }
+    })
 }
 
 const compareWithSolution = (nonogramRelatedData: nonogramRelatedLogicData, fileName: string) => {
@@ -270,7 +271,7 @@ const correctRowsRanges  = (nonogramRelatedData: nonogramRelatedLogicData, rowBe
 }
 
 const NonogramLogicService = {
-    initializeSolverData,
+    initializeNonogramLogic,
     colourFieldsInColumnsRange,
     colourFieldsInRowsRange,
     markFieldsInRowsRange,

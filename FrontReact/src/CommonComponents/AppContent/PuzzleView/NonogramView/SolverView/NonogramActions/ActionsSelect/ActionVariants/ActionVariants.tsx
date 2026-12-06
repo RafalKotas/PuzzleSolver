@@ -1,21 +1,29 @@
 // react
-import React, { useState } from "react"
+import React from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../../../../../store"
+import { AppState } from "@store/index"
+import { 
+    nonogramSolverActionsNames, 
+    nonogramActionsNames, 
+    nonogramRelatedLogicData,
+    ColourFieldsInColumnsRange, 
+    SetNonogramRelatedLogicData 
+} from "store/puzzleLogic/nonogram"
 
-// material-ui
-import { Button, Tab, Tabs } from "@mui/material"
-/*import { makeStyles } from "@material-ui/core"*/
+// (sub)component(s)
+import CustomMUISlider from "CommonComponents/AppContent/PuzzleFiltersPanel/CustomMUISlider/CustomMUISlider"
 
-// others
-import { nonogramSolverActionsNames, nonogramActionsNames } from "../solverActions"
-import CustomMUISlider from "../../../../../../PuzzleFiltersPanel/CustomMUISlider/CustomMUISlider"
-import { ColourFieldsInColumnsRange, nonogramRelatedLogicData, SetNonogramLogicData } from "../../../../../../../../store/puzzleLogic/nonogram"
+// mui - components
+import { Tab, Tabs } from "@mui/material"
+
 
 interface OwnNonogramActionVariantsProps {
     selectedActionName: nonogramActionsNames,
@@ -26,17 +34,21 @@ interface OwnNonogramActionVariantsProps {
     passOrderToParent: (value: string) => void
 }
 
-const mapStateToProps = (state: AppState) => ({
-    maxRow: state.nonogramLogicReducer.nonogramRelatedData.rowsSequences.length,
-    maxColumn: state.nonogramLogicReducer.nonogramRelatedData.columnsSequences.length,
-    nonogramRelatedLogicData: state.nonogramLogicReducer.nonogramRelatedData
-})
+const mapStateToProps = (state: AppState) => {
+    const rules = state.nonogramLogicReducer.nonogramRelatedData?.nonogramRules;
+    return {
+        maxRow: rules?.height ?? 0,
+        maxColumn: rules?.width ?? 0,
+        nonogramRelatedLogicData: state.nonogramLogicReducer.nonogramRelatedData
+    };
+};
+
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
     colourFieldsInColumnsRange: (columnBegin: number, columnEnd: number) =>
         dispatch(ColourFieldsInColumnsRange(columnBegin, columnEnd)),
-    setNonogramLogicData: (nonogramLogicData: nonogramRelatedLogicData) =>
-        dispatch(SetNonogramLogicData(nonogramLogicData))
+    setNonogramRelatedLogicData: (nonogramRelatedLogicData: nonogramRelatedLogicData) =>
+        dispatch(SetNonogramRelatedLogicData(nonogramRelatedLogicData))
 })
 
 const connector = connect(mapStateToProps, mapDispatchToProps)
@@ -66,8 +78,25 @@ const ActionVariants: React.FC<NonogramActionVariantsProps> = ({selectedActionNa
                                 disabled={false}
                             />
                         </Tabs>
-                        {order === "ROW" && <CustomMUISlider minValue={0} maxValue={maxRow} step={1} filterLabel={"Row"} onHandleChange={passRangeToParent} />}
-                        {order === "COLUMN" && <CustomMUISlider minValue={0} maxValue={maxColumn} step={1} filterLabel={"Column"} onHandleChange={passRangeToParent} />}
+                        {order === "ROW" && maxRow > 0 && (
+                            <CustomMUISlider
+                                minValue={0}
+                                maxValue={maxRow}
+                                step={1}
+                                filterLabel={"Row"}
+                                onHandleChange={passRangeToParent}
+                            />
+                        )}
+
+                        {order === "COLUMN" && maxColumn > 0 && (
+                            <CustomMUISlider
+                                minValue={0}
+                                maxValue={maxColumn}
+                                step={1}
+                                filterLabel={"Column"}
+                                onHandleChange={passRangeToParent}
+                            />
+                        )}
                     </section>
                 </React.Fragment>
             }

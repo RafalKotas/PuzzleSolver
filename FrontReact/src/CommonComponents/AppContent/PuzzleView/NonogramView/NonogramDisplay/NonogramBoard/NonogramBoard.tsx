@@ -1,23 +1,25 @@
-//react
+// react
 import React from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 
 // redux - store
-import { AppState } from "../../../../../../store"
-import { calculateBoardDimensionInPx } from "../../../../../../store/layout/nonogram"
+import { AppState } from "@store/index"
+import { calculateBoardDimensionInPx } from "store/layout/nonogram"
 
-// (sub) components
-import BoardBigRow from "./BoardBigRow"
+// (sub)component(s)
+import BoardBigRow from "CommonComponents/AppContent/PuzzleView/NonogramView/NonogramDisplay/NonogramBoard/BoardBigRow"
 
-//styles
+// styles
 import "./NonogramBoard.css"
 
 interface OwnNonogramBoardProps {
 
 }
-
 
 const mapStateToProps = (state: AppState) => ({
     selectedNonogram: state.nonogramDataReducer.selectedNonogram,
@@ -38,7 +40,7 @@ type NonogramBoardProps = NonogramBoardPropsFromRedux & OwnNonogramBoardProps
 
 const NonogramBoard : React.FC<NonogramBoardProps> = ({selectedNonogram, sectionWidth, sectionHeight}) => {
 
-    if(selectedNonogram) {
+    if (selectedNonogram) {
         return (
             <div
                 id="nonogram-board" 
@@ -50,7 +52,7 @@ const NonogramBoard : React.FC<NonogramBoardProps> = ({selectedNonogram, section
                 {
                     //draw board step 5-rows
                     Array.from(Array(selectedNonogram.height).keys()).reduce((prevValue, curValue) => {
-                        if(curValue % 5 === 0) {
+                        if (curValue % 5 === 0) {
                             return [...prevValue, curValue]
                         } else {
                             return prevValue

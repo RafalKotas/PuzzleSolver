@@ -1,19 +1,29 @@
-// redux
-import { connect, ConnectedProps } from "react-redux"
-import { Dispatch } from "redux"
-
-// redux - store
-import { architectInformation, SetSelectedArchitect } from "../../../../../store/data/architect"
-import { AppState } from "../../../../../store"
-
-// mui
-import { Card, CardContent, Typography } from "@mui/material"
-
 // react - router
 import { Link } from "react-router-dom"
 
+// redux
+import { 
+  connect, 
+  ConnectedProps 
+} from "react-redux"
+import { Dispatch } from "redux"
+
+// redux - store
+import { 
+  architectInformation, 
+  SetSelectedArchitect 
+} from "store/data/architect"
+import { AppState } from "@store/index"
+
+// mui - components
+import { 
+  Card, 
+  CardContent, 
+  Typography 
+} from "@mui/material"
+
 // styles
-import "./ArchitectItemCard.css"
+import "PuzzleSpecific/ArchitectContent/ArchitectSelectSection/ArchitectPageItems/ArchitectItemCard/ArchitectItemCard.css"
 
 interface OwnArchitectItemCardProps {
     architectDetails : architectInformation,
@@ -40,9 +50,9 @@ const ArchitectItemCard : React.FC<ArchitectItemCardProps> = ({architectDetails,
   const { label, source, year, month, difficulty, height, width } = architectDetails
 
   const difficultyColor = (difficulty : number) => {
-      if( difficulty <= 2.0) {
+      if ( difficulty <= 2.0) {
           return "#00bb00"
-      } else if(difficulty > 2.0 && difficulty <= 3.5) {
+      } else if (difficulty > 2.0 && difficulty <= 3.5) {
           return "yellow"
       } else {
           return "red"

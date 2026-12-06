@@ -1,22 +1,32 @@
 // react
-import React, { useEffect} from "react"
+import React, { useEffect } from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../../store"
+import { AppState } from "@store/index"
+import { 
+    hitoriOptions, 
+    InitOptionsList, 
+    UpdateNumberValuedFilters, 
+    UpdateStringValuedFilters 
+} from "store/filters/hitori"
+import { possibleHitoriOptions } from "store/data/hitori"
 
-//(sub) components
-import Box from "@mui/material/Box"
-import CheckBoxGroup from "../../../../../CommonComponents/AppContent/PuzzleFiltersPanel/CheckBoxGroup/CheckBoxGroup"
-import CustomMUISlider from "../../../../../CommonComponents/AppContent/PuzzleFiltersPanel/CustomMUISlider/CustomMUISlider"
+// (sub)component(s)
+import CheckBoxGroup from "CommonComponents/AppContent/PuzzleFiltersPanel/CheckBoxGroup/CheckBoxGroup"
+import CustomMUISlider from "CommonComponents/AppContent/PuzzleFiltersPanel/CustomMUISlider/CustomMUISlider"
 
-//functions
-import commonFunctions from "../../../../../functions"
-import { hitoriOptions, InitOptionsList, UpdateNumberValuedFilters, UpdateStringValuedFilters } from "../../../../../store/filters/hitori"
-import { possibleHitoriOptions } from "../../../../../store/data/hitori"
+// mui - components
+import { Box } from "@mui/material"
+
+// functions
+import commonFunctions from "functions"
 
 interface OwnHitoriFiltersSectionProps {
     markFiltersCollected: () => void,
@@ -74,7 +84,7 @@ const HitoriFiltersSection : React.FC<HitoriFiltersSectionProps> = ({hitorisList
             let optionValues = hitorisList.map(hitoriInfo => {return hitoriInfo[optionNameCasted]})
     
 
-            if(true) {
+            if (true) {
                 //sorted unique options values
                 let uniqueValues = commonFunctions.removeDuplicatesFromArray(optionValues).sort()
         

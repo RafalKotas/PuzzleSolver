@@ -14,7 +14,7 @@ import { createEmptyNonogramBoard,
     NonogramLogicActionTypes, 
     NonogramLogicState, 
     COLOUR_FIELDS_IN_COLUMNS_RANGE, 
-    SET_NONOGRAM_LOGIC_DATA,
+    SET_NONOGRAM_RELATED_LOGIC_DATA,
     RESET_NONOGRAM_BOARD,
     FILL_BOARD_SQUARE, 
     INIT_SOLVER_DATA, 
@@ -24,10 +24,12 @@ import { createEmptyNonogramBoard,
 
 export const initialState: NonogramLogicState = {
     nonogramRelatedData: {
-        rowsSequences: [],
-        columnsSequences: [],
-        affectedRowsIndexes: [],
-        affectedColumnsIndexes: [],
+        nonogramRules: {
+            rowSequencesLengths: [],
+            columnSequencesLengths: [],
+            height: 0,
+            width: 0
+        },
         nonogramSolutionBoardWithMarks: [],
         nonogramSolutionBoard: [],
         rowsSequencesRanges: [],
@@ -54,12 +56,14 @@ export const nonogramLogicReducer: Reducer<NonogramLogicState, NonogramLogicActi
             return {
                 ...state,
                 nonogramRelatedData : {
-                    rowsSequences: rowsSequences,
-                    columnsSequences: columnsSequences,
+                    nonogramRules: {
+                        rowSequencesLengths: rowsSequences,
+                        columnSequencesLengths: columnsSequences,
+                        height: height,
+                        width: width
+                    },
                     nonogramSolutionBoardWithMarks: emptyNonogramBoardWithMarks,
                     nonogramSolutionBoard: emptyNonogramBoard,
-                    affectedRowsIndexes: Array.from({length: height}, (_, rowIdx) => rowIdx),
-                    affectedColumnsIndexes: Array.from({length: width}, (_, columnIdx) => columnIdx),
                     rowsSequencesRanges: inferInitialRowsSequencesRanges(rowsSequences, emptyNonogramBoard),
                     columnsSequencesRanges: inferInitialColumnsSequencesRanges(columnsSequences, emptyNonogramBoard),
                     rowsFieldsNotToInclude: emptyRowsFieldsNotToInclude(height),
@@ -68,10 +72,20 @@ export const nonogramLogicReducer: Reducer<NonogramLogicState, NonogramLogicActi
                     columnsSequencesIdsNotToInclude: emptyColumnsSequencesIdsNotToInclude(width)
                 }
             }
-        case SET_NONOGRAM_LOGIC_DATA:
+        case SET_NONOGRAM_RELATED_LOGIC_DATA:
+            const payload = action.payload.nonogramRelatedLogicData;
+
+            // forcing new references for nested arrays
+            const deepCopiedBoard = payload.nonogramSolutionBoard.map(row => [...row]);
+            const deepCopiedMarks = payload.nonogramSolutionBoardWithMarks.map(row => [...row]);
+
             return {
                 ...state,
-                nonogramRelatedData: action.payload.nonogramLogicData
+                nonogramRelatedData: {
+                    ...payload,
+                    nonogramSolutionBoard: deepCopiedBoard,
+                    nonogramSolutionBoardWithMarks: deepCopiedMarks
+                }
             }
         case RESET_NONOGRAM_BOARD:
             if (state.nonogramRelatedData.nonogramSolutionBoard && state.nonogramRelatedData.nonogramSolutionBoard.length > 0) {
@@ -132,17 +146,42 @@ export const nonogramLogicReducer: Reducer<NonogramLogicState, NonogramLogicActi
       }
 }
 
-export const selectBoardSquare = (state: NonogramLogicState, rowIdx : number, columnIdx : number) =>  {
-    if(state && state.nonogramRelatedData && state.nonogramRelatedData.nonogramSolutionBoard 
-            && state.nonogramRelatedData.nonogramSolutionBoard[rowIdx] && state.nonogramRelatedData.nonogramSolutionBoard[rowIdx][columnIdx]) {
-        return state.nonogramRelatedData.nonogramSolutionBoard[rowIdx][columnIdx]
-    } else {
-        return "-"
-    }
-}
+// export const selectBoardSquare = (state: NonogramLogicState, rowIdx: number, columnIdx: number): string => {
+//   return state?.nonogramRelatedData?.nonogramSolutionBoard?.[rowIdx]?.[columnIdx] ?? "-"
+// }
+
+
+export const selectBoardSquare = (
+  state: NonogramLogicState,
+  rowIdx: number,
+  columnIdx: number
+): string => {
+  const board = state?.nonogramRelatedData?.nonogramSolutionBoard;
+
+  if (!board) {
+    //console.warn("selectBoardSquare: Brak planszy (`nonogramSolutionBoard` jest null/undefined)");
+    return "-";
+  }
+
+  const row = board[rowIdx];
+  if (!row) {
+    //console.warn(`selectBoardSquare: Lack of row with index ${rowIdx}`);
+    return "-";
+  }
+
+  const cell = row[columnIdx];
+  if (cell === undefined) {
+    //console.warn(`selectBoardSquare: Lack of cell in row ${rowIdx} o indeksie ${columnIdx}`);
+    return "-";
+  }
+
+  //console.log(`selectBoardSquare: [${rowIdx}, ${columnIdx}] = ${cell}`);
+  return cell;
+};
+
 
 export const selectBoardSquareMark = (state: NonogramLogicState, rowIdx : number, columnIdx : number) =>  {
-    if(state && state.nonogramRelatedData && state.nonogramRelatedData.nonogramSolutionBoard 
+    if (state && state.nonogramRelatedData && state.nonogramRelatedData.nonogramSolutionBoard
             && state.nonogramRelatedData.nonogramSolutionBoardWithMarks[rowIdx] && 
             state.nonogramRelatedData.nonogramSolutionBoardWithMarks[rowIdx][columnIdx]) {
         return state.nonogramRelatedData.nonogramSolutionBoardWithMarks[rowIdx][columnIdx]
@@ -164,7 +203,7 @@ const selectSequenceInColumnFulfiledConditionMet = (logicState: NonogramLogicSta
 }
 
 export const selectSequenceFulFilledConditionMet = (logicState: NonogramLogicState, sequenceNo: number, idx: number, sectionName: string) => {
-    if(sectionName === "rowSequences") {
+    if (sectionName === "rowSequences") {
         return selectSequenceInRowFulfiledConditionMet(logicState, sequenceNo, idx)
     } else {
         return selectSequenceInColumnFulfiledConditionMet(logicState, sequenceNo, idx)

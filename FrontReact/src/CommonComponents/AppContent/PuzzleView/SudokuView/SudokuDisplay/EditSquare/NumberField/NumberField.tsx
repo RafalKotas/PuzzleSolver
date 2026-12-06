@@ -1,13 +1,32 @@
-// redux
-import { Tooltip } from "@mui/material"
+// react
 import { useEffect } from "react"
-import { connect, ConnectedProps } from "react-redux"
+
+// redux
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
-import commonFunctions from "../../../../../../../functions"
 
 // redux - store
-import { AppState } from "../../../../../../../store"
-import { AddMarkedCell, InsertDigitIntoCell, InsertDigitIntoCellEditMode, RemoveDigitFromCellEditMode, selectOccurencesInColumn, selectOccurencesInRow, selectOccurencesInSquare3x3, selectOnlyAvailableInCell, sudokuCellCoords } from "../../../../../../../store/puzzleLogic/sudoku"
+import { AppState } from "@store/index"
+import { 
+    AddMarkedCell, 
+    InsertDigitIntoCell, 
+    InsertDigitIntoCellEditMode, 
+    RemoveDigitFromCellEditMode, 
+    selectOccurencesInColumn, 
+    selectOccurencesInRow, 
+    selectOccurencesInSquare3x3, 
+    selectOnlyAvailableInCell, 
+    sudokuCellCoords 
+} from "store/puzzleLogic/sudoku"
+
+// mui - components
+import { Tooltip } from "@mui/material"
+
+// functions
+import commonFunctions from "functions"
 
 // styles
 import "./NumberField.css"
@@ -52,7 +71,7 @@ const NumberField : React.FC<NumberFieldProps> = ({mode, availableInCell, sudoku
 
     useEffect(() => {
         //only for "READ" - solver mode
-        if(matchesSelection()) {
+        if (matchesSelection()) {
             addMarkedCell()
         }
     })
@@ -60,11 +79,11 @@ const NumberField : React.FC<NumberFieldProps> = ({mode, availableInCell, sudoku
     let { rowIdx, columnIdx } = coords
 
     const numberFieldClickHandler = () => {
-        if(digit !== 0) {
-            if(mode === "READ") {
+        if (digit !== 0) {
+            if (mode === "READ") {
                 insertDigitIntoCell()
             } else {
-                if(sudokuBoardEditMode[rowIdx][columnIdx] === digit && availableInCell.length === 1) {
+                if (sudokuBoardEditMode[rowIdx][columnIdx] === digit && availableInCell.length === 1) {
                     removeDigitFromCellEditMode()
                 } else {
                     insertDigitIntoCellEditMode()
@@ -74,7 +93,7 @@ const NumberField : React.FC<NumberFieldProps> = ({mode, availableInCell, sudoku
     }
 
     const matchesSelection = () => {
-        if(mode === "CREATE" || !matchesCoords()) {
+        if (mode === "CREATE" || !matchesCoords()) {
             return false
         }
         switch(markOption) {

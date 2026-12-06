@@ -1,15 +1,13 @@
 import axios from "axios"
 import { selectedNonogramDetails } from "../../store/data/nonogram"
 
-const API_URL = "http://localhost:5000/api/nonogram"
+const API_URL = "http://localhost:5003/api/nonogram"
 
 const saveNonogramToFile = (fileName : string, snd : selectedNonogramDetails) => {
     
     var data = JSON.stringify({
         ...snd
     });
-
-    console.log(API_URL + "/save")
       
     var saveConfig = {
         method: "post",
@@ -30,7 +28,7 @@ const getNonogramDetailsFromFilePath = (fileName : string) => {
     
     var getNonogramsConfig = {
         method: "get",
-        url: "../../resources/Nonograms/" + fileName + ".json?nocache=${Date.now()}",
+        url: `../../resources/Nonograms/${fileName}.json?nocache=${Date.now()}`,
         headers: { 
           "Content-Type": "application/json"
         }

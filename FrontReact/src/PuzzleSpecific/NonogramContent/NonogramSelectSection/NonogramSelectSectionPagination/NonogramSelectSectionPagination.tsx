@@ -1,21 +1,30 @@
 // react
-import { useEffect} from "react"
+import { useEffect } from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+    connect, 
+    ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../store"
-import { displayModes, SetCurrentPage, SetDisplayMode } from "../../../../store/display"
-import { nonogramInformation, selectListFromMode } from "../../../../store/data/nonogram"
+import { AppState } from "@store/index"
+import { 
+    displayModes, 
+    SetCurrentPage, 
+    SetDisplayMode 
+} from "store/display"
+import { 
+    nonogramInformation, 
+    selectListFromMode 
+} from "store/data/nonogram"
 
-// mui
+// mui - components
 import { Pagination } from "@mui/material"
 
-// own functions
-import commonFunctions from "../../../../functions"
-
+// functions
+import commonFunctions from "functions"
 
 const mapStateToProps = (state: AppState) => ({
     properNonogramsList: selectListFromMode(state.displayReducer, state.nonogramDataReducer),
@@ -73,11 +82,11 @@ const NonogramSelectSectionPaginationPagination : React.FC<NonogramSelectSection
     const hasMatchingFilters = (nonogram: nonogramInformation) => {
         //if length(of selected options) === 0 match all
         let matchesSource = includeMatchString(selectionFilters.selectedSources, nonogram.source)
-        let matchesYear = includeMatchString(selectionFilters.selectedYears, nonogram.year)
-        let matchesMonth = includeMatchString(selectionFilters.selectedMonths, nonogram.month)
+        let matchesYear = includeMatchString(selectionFilters.selectedYears, nonogram.publication.year)
+        let matchesMonth = includeMatchString(selectionFilters.selectedMonths, nonogram.publication.month)
         let matchesDifficulties = includeMatchNumber(selectionFilters.selectedDifficulties, nonogram.difficulty)
-        let matchesWidths = includeMatchNumber(selectionFilters.selectedWidths, nonogram.width)
-        let matchesHeights = includeMatchNumber(selectionFilters.selectedHeights, nonogram.height)
+        let matchesWidths = includeMatchNumber(selectionFilters.selectedWidths, nonogram.dimensions.width)
+        let matchesHeights = includeMatchNumber(selectionFilters.selectedHeights, nonogram.dimensions.height)
         return matchesSource && matchesYear && matchesMonth && matchesDifficulties && matchesWidths && matchesHeights
     }
 

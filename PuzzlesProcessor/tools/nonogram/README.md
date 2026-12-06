@@ -1,0 +1,110 @@
+# Nonogram tools (Logi / LogiMix)
+
+Helper scripts for developing and checking the Logi / LogiMix nonogram pipeline
+(`processors/nonogram/logi/`). They do **not** change the pipeline results – they
+only run it, show what it does and compare it with reference data.
+
+## How to run
+
+Always from the **project root** (`PuzzlesProcessor/`), as a module with `-m`
+(dots instead of slashes, no `.py`):
+
+```
+python -m tools.nonogram.review_gallery --no-run
+```
+
+`python tools/nonogram/review_gallery.py` does **not** work – Python would not see
+the project root and `import processors` fails. With `-m` the project root stays the
+current folder, so all paths (`data/`, `review/`, `logs_and_notes/` …) are relative to it.
+
+Every script has `--help`.
+
+## Inputs
+
+| Path | What it is |
+|---|---|
+| `data/nonogram/logi/<year>/<month>/<no>.png`, `data/nonogram/logiMix/...` | scans |
+| `data/nonogram/templates/logi_digits/` | digit templates (clue OCR), built by `build_digit_templates` |
+| `data/nonogram/templates/logi_nonograms/filename_chars/` | character templates for the puzzle ID (filename) |
+| `logs_and_notes/nonogram_manual_features.csv` | reference table written by hand: `source,year,month,puzzle_no,difficulty,filename,height,width,unique` |
+| `digits_dataset_reviewed/` | hand-checked digit images `0/ … 9/ x/` – source for the templates |
+
+## Workflows
+
+### 1. Process everything and find problems
+
+```
+python batch_runner.py nonogram                                    # -> logs_and_notes/batch_report.txt
+python -m tools.common.compare_reports logs_and_notes/batch_report_before.txt logs_and_notes/batch_report.txt
+python -m tools.nonogram.gallery                                   # -> gallery/index.html (ERROR / WRONG scans)
+```
+
+Before changing the pipeline, copy `batch_report.txt` to `batch_report_before.txt`
+(and optionally `nonogram_ocr_generated/` to `nonogram_ocr_generated_before/`), so you can
+compare afterwards. `python -m tools.common.compare_json_dirs <before> <after>` compares the JSON files.
+
+### 2. Look into one puzzle
+
+```
+python -m tools.nonogram.debug_nonogram data/nonogram/logi/2024/06/20.png
+python -m tools.nonogram.preview_nonogram data/nonogram/logi/2024/06/20.png
+python -m tools.nonogram.inspect_digits data/nonogram/logi/2024/06/20.png
+```
+
+| Tool | Shows | Output |
+|---|---|---|
+| `debug_nonogram` | sequences with their sums, validation errors, intermediate images | console + `output/nonogram/.../<no>/` |
+| `preview_nonogram` | preprocessing step by step: binary image, grid, tilt points, areas, ID characters | `preview/nonogram_preprocessing.html` |
+| `inspect_digits` | every shape in every clue cell: DIGIT / UNCERTAIN / FRAGMENT / REJECTED / EMPTY NUMBER | `inspect/<tag>/report.html` |
+
+`inspect_digits --from-report logs_and_notes/batch_report.txt --status WRONG --limit 20`
+takes the puzzles from the batch report.
+
+### 3. Digit templates (clue OCR)
+
+```
+python -m tools.nonogram.collect_digits --sample 100        # -> digits_dataset/0..9, x/, review.html
+#   check digits_dataset/review.html, move wrong images to the right folder
+#   (or keep the hand-checked set in digits_dataset_reviewed/)
+python -m tools.nonogram.build_digit_templates --dataset digits_dataset_reviewed --force
+python -m tools.nonogram.evaluate_digits --dataset digits_dataset_reviewed
+```
+
+`evaluate_digits` tests puzzle by puzzle (templates only from the other puzzles), so the
+accuracy is honest.
+
+### 4. Difficulty, filename and dimensions
+
+```
+python -m tools.nonogram.review_gallery                    # -> review/index.html, review/nonogram_features_detected.csv
+python -m tools.nonogram.compare_features --manual logs_and_notes/nonogram_manual_features.csv
+python -m tools.nonogram.difficulty_gallery --manual logs_and_notes/nonogram_manual_features.csv
+```
+
+| Tool | Does | Output |
+|---|---|---|
+| `review_gallery` | detects difficulty / filename / height / width for every scan (parallel, cached), page to review them by hand with ← → and Enter, export to CSV | `review/index.html`, `review/nonogram_features_detected.csv`, `review/cache.json` |
+| `compare_features` | detected vs manual: wrong filename length, wrong filename characters, wrong difficulty / height / width, with % | `logs_and_notes/features_report.txt` |
+| `difficulty_gallery` | puzzles with wrong difficulty, every component of the stars area boxed (green = counted, red = rejected, with size) | `review/difficulty.html` |
+
+`review_gallery` options: `--only logi/2023/11` (part of the scans), `--no-run` (only rebuild
+the page and the CSV from the cache), `--force` (detect everything again, e.g. after changing
+the pipeline), `--jobs N`.
+Review work done on the page is stored in the browser – export the CSV from time to time.
+
+## Output folders
+
+All of them can be deleted – the tools create them again.
+
+| Folder | Created by | Note |
+|---|---|---|
+| `output/` | pipeline in debug mode, `debug_nonogram` | intermediate images |
+| `preview/` | `preview_nonogram` | |
+| `inspect/` | `inspect_digits` | |
+| `gallery/` | `gallery` | |
+| `review/` | `review_gallery`, `difficulty_gallery` | `cache.json` saves re-running detection on all scans (minutes) |
+| `digits_dataset/` | `collect_digits` | raw, not checked by hand |
+| `<puzzle>_ocr_generated/` | `batch_runner` | the results (JSON) – keep |
+
+Do **not** delete: `data/`, `logs_and_notes/` (manual table, reports), `digits_dataset_reviewed/`
+(checked by hand).

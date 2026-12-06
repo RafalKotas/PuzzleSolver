@@ -1,19 +1,37 @@
 // react
-import React, { useEffect, useState } from "react"
+import React, { 
+  useEffect, 
+  useState 
+} from "react"
 
 // redux
-import { connect, ConnectedProps } from "react-redux"
+import { 
+  connect, 
+  ConnectedProps 
+} from "react-redux"
 import { Dispatch } from "redux"
 
 // redux - store
-import { AppState } from "../../../../../../../store"
-import { ModifyColumn, ModifyRow, selectColumnsSequencesLength, selectRowsSequencesLength } from "../../../../../../../store/data/nonogram"
+import { AppState } from "@store/index"
+import { 
+  ModifyColumn, 
+  ModifyRow, 
+  selectColumnsSequencesLength, 
+  selectRowsSequencesLength 
+} from "store/data/nonogram"
 
-// mui
-import { Button, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from "@mui/material"
+// mui - components
+import { 
+  Button, 
+  TextField, 
+  ToggleButton, 
+  ToggleButtonGroup, 
+  Tooltip 
+} from "@mui/material"
+
+// fortawesome
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faBroom } from "@fortawesome/free-solid-svg-icons"
-
 
 const mapStateToProps = (state: AppState) => ({
   maxRowModifyIndex: selectRowsSequencesLength(state.nonogramDataReducer) - 1,
@@ -38,6 +56,7 @@ const options = ["row", "column"]
 const SequencesModifier: React.FC<SequencesModifierProps> = ({ maxRowModifyIndex, maxColumnModifyIndex, modifyRow, modifyColumn }) => {
 
   const [selectedOption, setSelectedOption] = useState<string>("row")
+  // TODO - verify ability to change modify index (f.e. rows) just after adding new rows
   const [modifyIndex, setModifyIndex] = useState<number>(0)
   const [maxModifyIndex, setMaxModifyIndex] = useState<number>(maxRowModifyIndex)
   const [sequences, setSequences] = useState<string>("")
@@ -72,12 +91,11 @@ const SequencesModifier: React.FC<SequencesModifierProps> = ({ maxRowModifyIndex
   }, [sequences])
 
   useEffect(() => {
-    console.log("modify index: " + modifyIndex)
+
   }, [modifyIndex])
 
   const changeIndexHandler = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     let updatedIndex = Math.min(maxModifyIndex, parseInt(event.target.value))
-    console.log("index handler!")
     if (updatedIndex < 0 || updatedIndex > maxModifyIndex) {
       event.preventDefault()
     } else {
@@ -117,7 +135,7 @@ const SequencesModifier: React.FC<SequencesModifierProps> = ({ maxRowModifyIndex
     } else {
       modifyColumn(modifyIndex, sequencesArrOfIntegers)
     }
-    if(modifyIndex < maxModifyIndex) {
+    if (modifyIndex < maxModifyIndex) {
       setModifyIndex(modifyIndex + 1)
     }
   }
