@@ -16,8 +16,15 @@ Points (x, y) come from grid_detection:
                      id
                                 ^ rightmost_point
 
-The stars area reaches STARS_MARGIN_LEFT px further left than 🟢 (stars can stick out
-left of the grid).
+The stars area reaches STARS_MARGIN_LEFT px further left than 🟢 and up to the top of
+the image (STARS_MARGIN_TOP = None) – stars can stick out left of the grid or lie above it:
+
+    ┌ − − − − − − − − − ┐   <- y = 0
+    ╎      stars        ╎
+    ╎       🟢 . . . . 🔵━━━━━━━━━━━┓
+    ╎       .           ┃ columns   ┃
+    └ − − − 🔴━━━━━━━━━━╋━━━━━━━━━━━┫
+     <-200->
 
 Each area has two functions:
     *_box(...)     – the rectangle (x_min, y_min, x_max, y_max), x_max/y_max exclusive,
@@ -47,16 +54,24 @@ def crop(img, box):
 # at 🟢.x and not counted (e.g. logi 2024/04/31, logiMix 2024/07/57, logiMix 2025/11/42).
 STARS_MARGIN_LEFT = 200
 
+# How far the stars area reaches UP from 🟢.y; None = up to the top of the image.
+# Stars are sometimes printed above the grid, in the white strip above the column clues
+# (e.g. logi 2025/10/30, logiMix 2022/06/57).
+STARS_MARGIN_TOP = None
 
-def stars_box(start_point, left_then_high, high_then_left, margin_left=STARS_MARGIN_LEFT):
+
+def stars_box(start_point, left_then_high, high_then_left,
+              margin_left=STARS_MARGIN_LEFT, margin_top=STARS_MARGIN_TOP):
     """
         Top-left area between 🟢 and 🔵/🔴 – contains the difficulty stars.
-            x: 🟢.x − margin_left (not below 0) … 🔵.x
-            y: 🟢.y … 🔴.y
+            x: 🟢.x − margin_left … 🔵.x
+            y: 🟢.y − margin_top (None = top of the image) … 🔴.y
+        Both start values are clamped at 0.
     """
     x_min, x_max = sorted([start_point[0], high_then_left[0]])
     y_min, y_max = sorted([start_point[1], left_then_high[1]])
-    return max(0, x_min - margin_left), y_min, x_max, y_max
+    y_min = 0 if margin_top is None else y_min - margin_top
+    return max(0, x_min - margin_left), max(0, y_min), x_max, y_max
 
 
 def rows_box(left_then_high, high_then_left, lowest_point):
