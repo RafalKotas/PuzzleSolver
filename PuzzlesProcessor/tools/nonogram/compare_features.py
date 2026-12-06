@@ -30,8 +30,8 @@ import os
 import re
 from collections import Counter
 
-DETECTED = os.path.join("../../review", "nonogram_features_detected.csv")
-OUT = os.path.join("../../logs_and_notes", "features_report.txt")
+DETECTED = os.path.join("review", "nonogram_features_detected.csv")
+OUT = os.path.join("logs_and_notes", "features_report.txt")
 
 
 def norm_num(v):
