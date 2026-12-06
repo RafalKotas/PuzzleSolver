@@ -11,6 +11,12 @@ NOISE_MAX = 200
 STAR_MIN = 80
 STAR_MAX = 170
 
+# Pieces of one broken star do not always overlap – sometimes they only lie close to
+# each other. Boxes closer than MERGE_GAP px (in both directions) are merged too.
+# Clue digits are at least ~40 px apart, so they are not merged with each other;
+# whole stars are never merged together (the merged box would be > STAR_MAX).
+MERGE_GAP = 10
+
 # A star is almost as high as wide: shorter side / longer side >= STAR_MIN_ASPECT.
 # Whole stars: about 0.87–0.92 (110×97, 153×134, 159×139); a star merged from pieces can be
 # a bit wider than a whole one (~0.80). Things of a star's size that are not stars are
@@ -35,10 +41,13 @@ class Box:
     def h(self) -> int:
         return self.y_max - self.y + 1
 
-    def overlaps(self, other: "Box") -> bool:
-        """True if the two boxes share at least one pixel."""
-        return (self.x <= other.x_max and other.x <= self.x_max and
-                self.y <= other.y_max and other.y <= self.y_max)
+    def overlaps(self, other: "Box", gap: int = 0) -> bool:
+        """
+            True if the two boxes share at least one pixel, or – with gap > 0 – if
+            they are at most `gap` px apart horizontally AND vertically.
+        """
+        return (self.x <= other.x_max + gap and other.x <= self.x_max + gap and
+                self.y <= other.y_max + gap and other.y <= self.y_max + gap)
 
     def merged(self, other: "Box") -> "Box":
         return Box(min(self.x, other.x), min(self.y, other.y),
@@ -46,9 +55,10 @@ class Box:
                    self.pieces + other.pieces)
 
 
-def merge_overlapping(boxes: list[Box], max_size: int = STAR_MAX) -> list[Box]:
+def merge_overlapping(boxes: list[Box], max_size: int = STAR_MAX, gap: int = MERGE_GAP) -> list[Box]:
     """
-        Merges overlapping boxes into one box, again and again until nothing changes.
+        Merges overlapping boxes (or boxes at most `gap` px apart) into one box,
+        again and again until nothing changes.
         A star printed with a break falls apart into pieces whose boxes overlap;
         merging them gives back the box of the whole star.
 
@@ -62,7 +72,7 @@ def merge_overlapping(boxes: list[Box], max_size: int = STAR_MAX) -> list[Box]:
         changed = False
         for i in range(len(boxes)):
             for j in range(i + 1, len(boxes)):
-                if not boxes[i].overlaps(boxes[j]):
+                if not boxes[i].overlaps(boxes[j], gap):
                     continue
                 m = boxes[i].merged(boxes[j])
                 if m.w > max_size or m.h > max_size:
@@ -85,13 +95,15 @@ def is_star(box: Box, star_min=STAR_MIN, star_max=STAR_MAX, min_aspect=STAR_MIN_
 
 def find_star_boxes(stars_img,
                     noise_min=NOISE_MIN, noise_max=NOISE_MAX,
-                    star_min=STAR_MIN, star_max=STAR_MAX, min_aspect=STAR_MIN_ASPECT):
+                    star_min=STAR_MIN, star_max=STAR_MAX, min_aspect=STAR_MIN_ASPECT,
+                    merge_gap=MERGE_GAP):
     """
         stars_img – binary image of the stars area (ink = 255).
 
         1. Connected components; drop the ones that cannot be (a part of) a star:
            width or height < noise_min (specks, thin lines) or > noise_max (grid lines).
-        2. Merge overlapping boxes (pieces of one broken star).
+        2. Merge overlapping or nearly touching boxes (<= merge_gap px apart) –
+           pieces of one broken star.
         3. A box with width and height in [star_min, star_max] and
            shorter side / longer side >= min_aspect is a star.
 
@@ -109,7 +121,7 @@ def find_star_boxes(stars_img,
         else:
             kept.append(box)
 
-    merged = merge_overlapping(kept, max_size=star_max)
+    merged = merge_overlapping(kept, max_size=star_max, gap=merge_gap)
     stars = [b for b in merged if is_star(b, star_min, star_max, min_aspect)]
     rejected = [b for b in merged if not is_star(b, star_min, star_max, min_aspect)]
     return stars, rejected, dropped
