@@ -11,6 +11,13 @@ NOISE_MAX = 200
 STAR_MIN = 80
 STAR_MAX = 170
 
+# A star is almost as high as wide: shorter side / longer side >= STAR_MIN_ASPECT.
+# Whole stars: about 0.87–0.92 (110×97, 153×134, 159×139); a star merged from pieces can be
+# a bit wider than a whole one (~0.80). Things of a star's size that are not stars are
+# narrower: hand-drawn digits 82×126 (0.65), 100×143 (0.70), a clue "1" merged with
+# a broken grid line 121×166 (0.73). 0.77 lies between the two groups.
+STAR_MIN_ASPECT = 0.77
+
 
 @dataclass(frozen=True)
 class Box:
@@ -69,16 +76,24 @@ def merge_overlapping(boxes: list[Box], max_size: int = STAR_MAX) -> list[Box]:
     return boxes
 
 
+def is_star(box: Box, star_min=STAR_MIN, star_max=STAR_MAX, min_aspect=STAR_MIN_ASPECT) -> bool:
+    """A star's size in both directions and an almost square shape."""
+    if not (star_min <= box.w <= star_max and star_min <= box.h <= star_max):
+        return False
+    return min(box.w, box.h) / max(box.w, box.h) >= min_aspect
+
+
 def find_star_boxes(stars_img,
                     noise_min=NOISE_MIN, noise_max=NOISE_MAX,
-                    star_min=STAR_MIN, star_max=STAR_MAX):
+                    star_min=STAR_MIN, star_max=STAR_MAX, min_aspect=STAR_MIN_ASPECT):
     """
         stars_img – binary image of the stars area (ink = 255).
 
         1. Connected components; drop the ones that cannot be (a part of) a star:
            width or height < noise_min (specks, thin lines) or > noise_max (grid lines).
         2. Merge overlapping boxes (pieces of one broken star).
-        3. A box with width and height in [star_min, star_max] is a star.
+        3. A box with width and height in [star_min, star_max] and
+           shorter side / longer side >= min_aspect is a star.
 
         Returns (stars, rejected, dropped):
             stars    – boxes counted as stars,
@@ -95,8 +110,8 @@ def find_star_boxes(stars_img,
             kept.append(box)
 
     merged = merge_overlapping(kept, max_size=star_max)
-    stars = [b for b in merged if star_min <= b.w <= star_max and star_min <= b.h <= star_max]
-    rejected = [b for b in merged if not (star_min <= b.w <= star_max and star_min <= b.h <= star_max)]
+    stars = [b for b in merged if is_star(b, star_min, star_max, min_aspect)]
+    rejected = [b for b in merged if not is_star(b, star_min, star_max, min_aspect)]
     return stars, rejected, dropped
 
 

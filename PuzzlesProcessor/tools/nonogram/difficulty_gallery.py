@@ -5,7 +5,7 @@ Compares the manual table with the detected values (like compare_features.py),
 takes the puzzles where difficulty differs and shows them on review/difficulty.html:
   - the stars area as the pipeline sees it (find_star_boxes):
         green = counted as a star (merged from N pieces if broken),
-        red   = left after merging, but without a star's size,
+        red   = left after merging, but not a star (size or shape),
         grey  = dropped as noise,
   - manual vs detected difficulty and the box sizes,
   - the whole scan (click = original in full size).
@@ -27,7 +27,7 @@ from collections import Counter
 import cv2
 
 from tools.nonogram.compare_features import key, norm_num, read_table
-from processors.nonogram.logi.ocr_misc import NOISE_MAX, NOISE_MIN, STAR_MAX, STAR_MIN, find_star_boxes
+from processors.nonogram.logi.ocr_misc import NOISE_MAX, NOISE_MIN, STAR_MAX, STAR_MIN, STAR_MIN_ASPECT, find_star_boxes
 
 
 
@@ -142,8 +142,9 @@ def main():
         print(f"\r[{i}/{len(wrong)}]", end="", flush=True)
     print()
 
-    size_info = (f"Green = star ({STAR_MIN}–{STAR_MAX} px, 'N pcs' = merged from N overlapping pieces), "
-                 f"red = left after merging but not a star's size, grey = dropped as noise "
+    size_info = (f"Green = star ({STAR_MIN}–{STAR_MAX} px, shorter/longer side ≥ {STAR_MIN_ASPECT}, "
+                 f"'N pcs' = merged from N overlapping pieces), "
+                 f"red = left after merging but not a star (size or shape), grey = dropped as noise "
                  f"(&lt;{NOISE_MIN} or &gt;{NOISE_MAX} px).")
 
     buttons = [f"<button data-p='ALL' class='on' onclick=\"pick('ALL')\">all ({len(wrong)})</button>"]
