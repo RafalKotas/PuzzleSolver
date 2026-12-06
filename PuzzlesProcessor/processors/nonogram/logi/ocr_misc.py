@@ -9,7 +9,7 @@ NOISE_MAX = 200
 
 # A star (whole, or merged from its pieces) has width and height in this range.
 STAR_MIN = 80
-STAR_MAX = 155
+STAR_MAX = 170
 
 
 @dataclass(frozen=True)
