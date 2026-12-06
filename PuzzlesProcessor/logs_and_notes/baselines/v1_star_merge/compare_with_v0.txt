@@ -1,0 +1,56 @@
+Manual : logs_and_notes/nonogram_manual_features.csv
+Before : logs_and_notes/baselines/v0_first200/nonogram_features_detected.csv
+After  : logs_and_notes/baselines/v1_star_merge/nonogram_features_detected.csv
+Compared puzzles (in all three): 200
+
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        10 (  5.0%)     10 (  5.0%)       0       0   same
+difficulty      27 ( 13.5%)      2 (  1.0%)      26       1   better, but check broken
+height           5 (  2.5%)      5 (  2.5%)       0       0   same
+width            5 (  2.5%)      5 (  2.5%)       0       0   same
+
+=== FILENAME: BROKEN (right before, wrong now) – 0
+  (none)
+=== FILENAME: FIXED – 0
+  (none)
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 1
+  logi 2023/11/15            manual 3  before 3  after 4
+=== DIFFICULTY: FIXED – 26
+  logi 2023/10/13            manual 3  before 2  after 3
+  logi 2023/10/32            manual 5  before 4  after 5
+  logi 2023/10/3_1           manual 1  before 0  after 1
+  logi 2023/11/11            manual 3  before 1  after 3
+  logi 2023/11/16            manual 4  before 3  after 4
+  logi 2023/11/20            manual 4  before 2  after 4
+  logi 2023/11/27            manual 4  before 3  after 4
+  logi 2023/11/3_1           manual 1  before 0  after 1
+  logi 2023/11/3_2           manual 1  before 0  after 1
+  logi 2023/11/7             manual 2  before 0  after 2
+  logi 2024/01/27            manual 4  before 3  after 4
+  logi 2024/01/3_1           manual 1  before 0  after 1
+  logi 2024/01/5             manual 1  before 0  after 1
+  logi 2024/02/10            manual 2  before 0  after 2
+  logi 2024/02/12            manual 3  before 1  after 3
+  logi 2024/02/15            manual 4  before 2  after 4
+  logi 2024/02/17            manual 4  before 2  after 4
+  logi 2024/02/24            manual 4  before 3  after 4
+  logi 2024/02/3_1           manual 1  before 0  after 1
+  logi 2024/02/4             manual 1  before 0  after 1
+  logi 2024/02/5             manual 1  before 0  after 1
+  logi 2024/02/9             manual 2  before 1  after 2
+  logi 2024/03/3_1           manual 1  before 0  after 1
+  logi 2024/03/5             manual 1  before 0  after 1
+  logi 2024/03/7             manual 1  before 0  after 1
+  logi 2024/04/7_1           manual 2  before 0  after 2
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
