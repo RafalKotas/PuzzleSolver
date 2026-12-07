@@ -14,6 +14,9 @@ Each card shows the ID area as the pipeline sees it (read_characters):
         red   = different (or no manual character at that position),
     blue pixels = added to the characters by grow_id_area (up to 15 px up / down),
     grey thin boxes = components dropped as dust (< 20 px),
+    below each box: how it was decided (rule = holes, tmpl = templates, 1st = 'o') and the
+    two best templates (all digits) with their MSE in % (lower = more similar),
+    under the image: the reason of every decision (e.g. "rule: 1 hole 76% high"),
 the manual and detected filename with differing characters marked, and the whole scan.
 
 Uses review/cache.json, review/crops/*_id.png and *_id_added.png from review_gallery
@@ -35,12 +38,34 @@ import cv2
 import numpy as np
 
 from processors.common.components import find_components
-from processors.nonogram.logi.ocr_filename import read_characters
+from processors.common.ocr_board_common import compute_mse
+from processors.nonogram.logi.ocr_filename import (TEMPLATES_DIR, crop_box, find_character_boxes,
+                                                   explain_characters, load_templates, normalize_characters)
 from tools.nonogram.compare_features import key, norm_text, read_table
 
 SCALE = 3          # ID crops are small – show them enlarged
 PAD_TOP = 34       # room for the labels above the boxes (after scaling)
+PAD_BOTTOM = 66    # room for the method + two best template scores below the boxes
 DUST = 20          # same as min_size in find_character_boxes
+
+
+def best_templates(binary, top=2):
+    """
+        For every character box: the `top` templates with the lowest MSE, computed exactly
+        like ocr_single_char (normalized character resized to each template).
+        MSE is shown as % of the maximum (255²) – lower = more similar.
+        Returns a list (per box) of [(char, score_percent), ...].
+    """
+    templates = load_templates(TEMPLATES_DIR)
+    chars = normalize_characters([crop_box(binary, b) for b in find_character_boxes(binary)])
+    result = []
+    for c in chars:
+        scores = []
+        for ch, tmpl in templates:
+            resized = cv2.resize(c, (tmpl.shape[1], tmpl.shape[0]), interpolation=cv2.INTER_AREA)
+            scores.append((ch, 100 * compute_mse(resized, tmpl) / 255 ** 2))
+        result.append(sorted(scores, key=lambda t: t[1])[:top])
+    return result
 
 
 def annotate_id(crop_path, out_path, manual, added_path=None):
@@ -52,14 +77,14 @@ def annotate_id(crop_path, out_path, manual, added_path=None):
     if paper is None:
         return None
     binary = 255 - paper                                   # crops: black ink on white
-    chars = read_characters(binary)
+    chars = explain_characters(binary)          # (box, char, method)
 
     vis = cv2.cvtColor(paper, cv2.COLOR_GRAY2BGR)
     added = cv2.imread(added_path, cv2.IMREAD_GRAYSCALE) if added_path else None
     if added is not None and added.shape == paper.shape:
         vis[added > 0] = (230, 120, 0)                     # pixels added by grow_id_area: blue
     vis = cv2.resize(vis, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_NEAREST)
-    vis = cv2.copyMakeBorder(vis, PAD_TOP, 4, 4, 4, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    vis = cv2.copyMakeBorder(vis, PAD_TOP, PAD_BOTTOM, 4, 4, cv2.BORDER_CONSTANT, value=(255, 255, 255))
     off = np.array([4, PAD_TOP])
 
     def rect(x0, y0, x1, y1, color, thickness):
@@ -73,15 +98,25 @@ def annotate_id(crop_path, out_path, manual, added_path=None):
         if c.area < DUST:
             rect(c.x, c.y, c.x_max, c.y_max, (170, 170, 170), 1)
 
-    for i, (box, char) in enumerate(chars):
+    scores = best_templates(binary)
+    h_vis = vis.shape[0]
+    for i, (box, char, method) in enumerate(chars):
         ok = i < len(manual) and manual[i] == char
         color = (0, 160, 0) if ok else (0, 0, 230)
         x, _ = rect(*box, color, 2)
         cv2.putText(vis, char or "?", (x, PAD_TOP - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
+        # how it was decided: rule (holes) / templates / 1st = 'o'
+        kind = "rule" if method.startswith("rule") else ("1st" if method.startswith("o ") else "tmpl")
+        cv2.putText(vis, kind, (x, h_vis - PAD_BOTTOM + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
+                    (200, 80, 160) if kind == "rule" else (90, 90, 90), 1, cv2.LINE_AA)
+        # the two best templates (all digits) with their MSE (%) – how close the second choice was
+        for line, (ch, sc) in enumerate(scores[i] if i < len(scores) else []):
+            cv2.putText(vis, f"{ch} {sc:.1f}", (x, h_vis - PAD_BOTTOM + 36 + 18 * line),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (90, 90, 90), 1, cv2.LINE_AA)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     cv2.imwrite(out_path, vis)
-    return [c for _, c in chars]
+    return [c for _, c, _ in chars], [m for _, _, m in chars]
 
 
 def marked(text, other):
@@ -111,6 +146,7 @@ main{padding:12px 18px 40px;display:flex;flex-wrap:wrap;gap:14px}
 .idimg{background:#fff;border-radius:4px;padding:4px;text-align:center;overflow-x:auto}
 .idimg img{max-width:100%}
 .err{font-size:12px;color:#f6b3b3}
+.methods{font-size:11px;color:#9fb3c8;margin-top:4px;line-height:1.5}
 .thumb img{width:100%;max-height:340px;object-fit:contain;margin-top:6px;border-radius:3px;background:#fff}
 .hidden{display:none}
 """
@@ -163,12 +199,15 @@ def main():
         if entry.get("id"):
             out_rel = f"filename/{tag}.png"
             added = os.path.join(args.review, entry["id_added"]) if entry.get("id_added") else None
-            now = annotate_id(os.path.join(args.review, entry["id"]), os.path.join(args.review, out_rel), mv, added)
+            res = annotate_id(os.path.join(args.review, entry["id"]), os.path.join(args.review, out_rel), mv, added)
+            now, methods = res if res is not None else (None, [])
             if now is not None:
                 id_html = f"<div class='idimg'><img loading='lazy' src='{out_rel}'></div>"
                 if "".join(now) != dv:   # current code reads it differently than the CSV
                     now_note = (f"<div class='tag'>current code reads: {html.escape(''.join(now))} "
                                 f"(the CSV is from an older run)</div>")
+                id_html += ("<div class='methods'>" + " · ".join(
+                    f"{html.escape(c)}: {html.escape(m)}" for c, m in zip(now, methods)) + "</div>")
         err = f"<div class='err'>{html.escape(entry['error'])}</div>" if entry.get("error") else ""
         thumb = ""
         if entry.get("thumb"):
@@ -197,7 +236,8 @@ def main():
             f"<div class='f'><span class='lbl'>detail:</span>{''.join(s_buttons)}</div>"
             f"<div class='info'>Box + character above = what the pipeline read (green = same as manual at that "
             f"position, red = different); blue pixels = added to the characters by grow_id_area; "
-            f"grey thin boxes = dust (&lt; {DUST} px, ignored). "
+            f"grey thin boxes = dust (&lt; {DUST} px, ignored); below each box: rule (holes) / tmpl (templates) "
+            f"and the two best templates with MSE in % (lower = more similar). "
             f"Detail: wrong length = manual length → detected length; wrong characters = how many differ.</div>"
             f"</header><main>{''.join(cards)}</main></body></html>")
     out = os.path.join(args.review, "filename.html")

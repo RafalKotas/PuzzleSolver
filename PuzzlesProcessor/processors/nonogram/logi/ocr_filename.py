@@ -2,6 +2,8 @@
 OCR of the puzzle name from the area below the grid (e.g. 'o11539').
 
 Steps:
+  0. (see explain_characters) the 1st character is 'o'; digits with holes (0, 4, 6, 8, 9)
+     are recognized by their holes, the rest by template matching:
   1. Characters – each character is a separate connected component;
      components are sorted left -> right.
   2. Normalization – all characters are scaled to a common size, so that
@@ -31,6 +33,19 @@ TEMPLATES_DIR = "data/nonogram/templates/logi_nonograms/filename_chars"
 # (e.g. logiMix 2024/08/28: a vertical bar ~65 px lower, logiMix 2025/10/21: a slash ~14 px lower).
 MAX_BOTTOM_DROP = 10
 
+# Digits recognized by their holes (enclosed background areas) before template matching.
+# Measured on the templates (filename_chars):
+#   0: 1 hole, 76% of the height    4: 1 hole, 36% high, 38% ink in the hole's box (triangle)
+#   6: 1 hole, low (centre at 67%)  9: 1 hole, high (centre at 32%)    8: 2 holes
+HOLE_MIN_AREA = 15            # smaller enclosed areas are print noise
+ZERO_MIN_HOLE_HEIGHT = 0.55   # 1 hole at least this tall (of the character) -> 0
+FOUR_MIN_HOLE_INK = 0.30      # 1 smaller hole whose box is at least this much ink -> 4
+EIGHT_BAND = (0.35, 0.65)     # 2 holes: middle band; 1 ink piece = waist of 8, 2 pieces = 0
+EIGHT_MAX_WAIST = 0.82        # ... and the 8 is pinched there: narrowest outer width / width
+                              # (8: 0.62–0.72, 0 – also a 0 crossed by a line: 0.93–0.97)
+DIGITS = "0123456789"
+NO_HOLE_DIGITS = "12357"      # template candidates for a character without holes
+
 
 def read_filename(id_img, images=None):
     """
@@ -47,24 +62,107 @@ def read_characters(id_img, images=None):
         Returns a list of (box, character), box = [x_min, y_min, x_max, y_max]
         in id_img coordinates (inclusive), left → right.
     """
+    return [(box, char) for box, char, _ in explain_characters(id_img, images)]
+
+
+def explain_characters(id_img, images=None):
+    """
+        Like read_characters, plus how each character was decided:
+        returns a list of (box, character, method), method e.g. "o (1st)",
+        "rule: 1 hole 76% high", "templates 12357".
+
+        The 1st character is always 'o'. The others are digits:
+          a) recognized by their holes when possible (classify_by_holes),
+          b) otherwise by template matching, only against digits – and against
+             1, 2, 3, 5, 7 only when the character has no hole.
+    """
     # 1–2. Characters, scaled to a common size
     boxes = find_character_boxes(id_img)
-    chars = normalize_characters([crop_box(id_img, b) for b in boxes])
+    crops = [crop_box(id_img, b) for b in boxes]
+    chars = normalize_characters(crops)
 
     if images is not None:
         for idx, char_img in enumerate(chars, start=1):
             images.save(os.path.join("fileNameChars", f"char_{idx}.png"), char_img)
 
-    # 3. Template matching
     templates = load_templates(TEMPLATES_DIR)
-    recognized = [ocr_single_char(c, templates) for c in chars]
+    result = []
+    for i, (box, crop, char_img) in enumerate(zip(boxes, crops, chars)):
+        # HARD-CODE: the first character is always 'o'
+        # ('o' and '0' look almost the same, so matching alone cannot tell them apart)
+        if i == 0:
+            result.append((box, "o", "o (1st)"))
+            continue
+        digit, reason, holes = classify_by_holes(crop)
+        if digit is not None:
+            result.append((box, digit, f"rule: {reason}"))
+            continue
+        allowed = NO_HOLE_DIGITS if holes == 0 else DIGITS
+        candidates = [(c, t) for c, t in templates if c in allowed] or templates
+        result.append((box, ocr_single_char(char_img, candidates), f"templates {allowed}"))
+    return result
 
-    # HARD-CODE: the first character is always 'o'
-    # ('o' and '0' look almost the same, so matching alone cannot tell them apart)
-    if recognized:
-        recognized[0] = "o"
 
-    return list(zip(boxes, recognized))
+def find_holes(char_img, min_area=HOLE_MIN_AREA):
+    """
+        Holes of a character (ink = 255): areas of background completely enclosed by ink.
+        Returns a list of dicts: x, y, w, h (box of the hole), ink (share of ink inside
+        the hole's box), cy (centre of the hole as a share of the character height).
+    """
+    h, w = char_img.shape
+    ink = np.pad((char_img > 0).astype(np.uint8), 1)          # 1 px of background around
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(1 - ink, connectivity=4)
+    holes = []
+    for i in range(1, n):
+        x, y, bw, bh, area = stats[i]
+        if x == 0 or y == 0 or x + bw == w + 2 or y + bh == h + 2 or area < min_area:
+            continue                                            # outside background or noise
+        x, y = x - 1, y - 1
+        holes.append({"x": x, "y": y, "w": bw, "h": bh,
+                      "ink": float((char_img[y:y + bh, x:x + bw] > 0).mean()),
+                      "cy": (y + bh / 2) / h})
+    return holes
+
+
+def narrowest_width(band):
+    """Smallest outer width (first to last ink pixel) over the rows of `band` that have ink."""
+    widths = [xs[-1] - xs[0] + 1 for xs in (np.flatnonzero(row) for row in band) if len(xs)]
+    return min(widths) if widths else 0
+
+
+def classify_by_holes(char_img):
+    """
+        Sure cases decided by the holes of the character (char_img = tight crop, ink = 255):
+          2+ holes -> middle band (EIGHT_BAND of the height): 8 if the ink there is one
+                      piece (the waist joins both sides) AND the outline is pinched
+                      (narrowest outer width < EIGHT_MAX_WAIST of the width);
+                      otherwise 0 (e.g. a 0 crossed by a scratch – joined, but not pinched),
+          1 hole   -> tall hole (>= ZERO_MIN_HOLE_HEIGHT) = 0,
+                      hole box with >= FOUR_MIN_HOLE_INK ink (triangle) = 4,
+                      otherwise 9 if the hole is in the upper half, else 6.
+        Returns (digit or None, reason, number of holes).
+    """
+    h = char_img.shape[0]
+    holes = find_holes(char_img)
+    if len(holes) >= 2:
+        y0, y1 = int(EIGHT_BAND[0] * h), max(int(EIGHT_BAND[0] * h) + 1, int(EIGHT_BAND[1] * h))
+        band = (char_img[y0:y1] > 0).astype(np.uint8)
+        pieces = cv2.connectedComponents(band, connectivity=8)[0] - 1
+        waist = narrowest_width(band) / char_img.shape[1]
+        if pieces == 1 and waist < EIGHT_MAX_WAIST:
+            return "8", f"{len(holes)} holes, waist {waist:.0%}", len(holes)
+        return "0", f"{len(holes)} holes, {pieces} piece(s), waist {waist:.0%}", len(holes)
+    if len(holes) == 1:
+        hole = holes[0]
+        height = hole["h"] / h
+        if height >= ZERO_MIN_HOLE_HEIGHT:
+            return "0", f"1 hole {height:.0%} high", 1
+        if hole["ink"] >= FOUR_MIN_HOLE_INK:
+            return "4", f"1 hole, {hole['ink']:.0%} ink in its box", 1
+        if hole["cy"] < 0.5:
+            return "9", f"1 hole up ({hole['cy']:.0%})", 1
+        return "6", f"1 hole down ({hole['cy']:.0%})", 1
+    return None, "no hole", 0
 
 
 def crop_box(img, box):
