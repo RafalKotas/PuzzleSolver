@@ -25,6 +25,12 @@ from processors.common.ocr_board_common import compute_mse
 
 TEMPLATES_DIR = "data/nonogram/templates/logi_nonograms/filename_chars"
 
+# All characters of the ID stand on one baseline: their bottoms differ by a few px only.
+# A box whose bottom is more than MAX_BOTTOM_DROP px below the typical (median) bottom is
+# not a character – a bar, a scratch or a stroke reaching down next to the ID
+# (e.g. logiMix 2024/08/28: a vertical bar ~65 px lower, logiMix 2025/10/21: a slash ~14 px lower).
+MAX_BOTTOM_DROP = 10
+
 
 def read_filename(id_img, images=None):
     """
@@ -66,7 +72,7 @@ def crop_box(img, box):
     return img[y0:y1 + 1, x0:x1 + 1]
 
 
-def find_character_boxes(id_img, min_size=20, min_overlap=0.5):
+def find_character_boxes(id_img, min_size=20, min_overlap=0.5, max_bottom_drop=MAX_BOTTOM_DROP):
     """
         Step 1. Connected components with at least min_size pixels
         (smaller ones are dust / noise), sorted left → right.
@@ -75,6 +81,9 @@ def find_character_boxes(id_img, min_size=20, min_overlap=0.5):
         and never overlap horizontally, so components whose X ranges overlap
         (by at least min_overlap of the narrower one) belong to the same character
         – e.g. a '2' whose top-left tip is cut off by a break in the print.
+
+        Boxes whose bottom lies more than max_bottom_drop px below the median bottom
+        of all boxes are dropped (not on the baseline of the ID – junk).
 
         Returns a list of boxes [x_min, y_min, x_max, y_max] (inclusive), left → right.
     """
@@ -95,6 +104,10 @@ def find_character_boxes(id_img, min_size=20, min_overlap=0.5):
                 last[2], last[3] = max(last[2], box[2]), max(last[3], box[3])
                 continue
         merged.append(list(box))
+
+    if len(merged) >= 3 and max_bottom_drop is not None:
+        baseline = float(np.median([b[3] for b in merged]))
+        merged = [b for b in merged if b[3] <= baseline + max_bottom_drop]
     return merged
 
 
