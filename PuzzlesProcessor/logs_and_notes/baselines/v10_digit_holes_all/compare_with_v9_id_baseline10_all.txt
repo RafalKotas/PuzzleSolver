@@ -1,0 +1,53 @@
+Manual : logs_and_notes\nonogram_manual_features.csv
+Before : logs_and_notes\baselines\v9_id_baseline10_all\nonogram_features_detected.csv
+After  : logs_and_notes\baselines\v10_digit_holes_all\nonogram_features_detected.csv
+Compared puzzles (in all three): 1095
+
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        35 (  3.2%)     37 (  3.4%)      11      13   WORSE
+difficulty       1 (  0.1%)      1 (  0.1%)       0       0   same
+height          13 (  1.2%)     13 (  1.2%)       0       0   same
+width           16 (  1.5%)     16 (  1.5%)       0       0   same
+
+=== FILENAME: BROKEN (right before, wrong now) – 13
+  logi 2024/01/16            manual o12415  before o12415  after o12915
+  logi 2024/01/8             manual o11477  before o11477  after o11977
+  logi 2024/03/21            manual o12614  before o12614  after o12619
+  logi 2024/03/25            manual o12495  before o12495  after o12995
+  logi 2025/01/10            manual o12466  before o12466  after o12966
+  logi 2025/01/27            manual o09464  before o09464  after o09969
+  logi 2025/04/30            manual o14047  before o14047  after o19047
+  logi 2025/09/28            manual o14194  before o14194  after o19194
+  logi 2025/09/29            manual o14222  before o14222  after o19222
+  logi 2025/09/5             manual o13774  before o13774  after o13779
+  logiMix 2024/08/14         manual o12434  before o12434  after o12431
+  logiMix 2025/07/21         manual o13848  before o13848  after o13898
+  logiMix 2025/09/28         manual o13528  before o13528  after o13520
+=== FILENAME: FIXED – 11
+  logi 2023/11/21            manual o12900  before o12906  after o12900
+  logi 2023/11/22            manual o12900  before o12906  after o12900
+  logi 2023/11/23            manual o12900  before o12906  after o12900
+  logi 2024/02/14            manual o09294  before o69294  after o09294
+  logi 2024/05/9             manual o12708  before o12706  after o12708
+  logi 2025/11/9             manual o03032  before o63032  after o03032
+  logi 2025/06/16            manual o14080  before o11117  after o14080
+  logiMix 2022/11/14         manual o10921  before o16921  after o10921
+  logiMix 2024/04/21         manual o03096  before o63096  after o03096
+  logiMix 2024/06/28         manual o03816  before o63816  after o03816
+  logiMix 2025/03/21         manual o13887  before o13867  after o13887
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 0
+  (none)
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
