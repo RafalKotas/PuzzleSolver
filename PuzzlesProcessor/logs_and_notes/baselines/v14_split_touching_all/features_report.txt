@@ -1,0 +1,84 @@
+Manual table : logs_and_notes\nonogram_manual_features.csv (1095 rows)
+Detected     : logs_and_notes\baselines\v14_split_touching_all\nonogram_features_detected.csv (1095 rows)
+Compared     : 1095 nonograms (present in both)
+
+SUMMARY
+  filename wrong length     :   16  (1.46%)
+  filename wrong characters :    2  (0.18%)
+  filename wrong (together) :   18  (1.64%)
+  difficulty wrong          :    1  (0.09%)
+  height wrong              :    8  (0.73%)
+  width wrong               :   10  (0.91%)
+  detection errors          :    0  (0.00%)  - their missing values are counted as wrong above
+
+==============================================================================
+1. FILENAME - WRONG LENGTH - 16 (1.46%)
+==============================================================================
+logi 2024/02/3_1             manual o10355    detected (none)     length 0 instead of 6
+logi 2024/02/3_2             manual o11986    detected (none)     length 0 instead of 6
+logi 2024/03/3_2             manual o12267    detected (none)     length 0 instead of 6
+logi 2025/06/10              manual o06171    detected o0617      length 5 instead of 6
+logi 2025/06/16              manual o14080    detected o140805    length 7 instead of 6
+logi 2025/11/4               manual o13801    detected o1         length 2 instead of 6
+logi 2026/07/18_19           manual o14687    detected o0         length 2 instead of 6
+logi 2026/07/23              manual o14857    detected o857       length 4 instead of 6
+logi 2026/09/5               manual o14579    detected o1457      length 5 instead of 6
+logi 2026/09/6               manual o10583    detected o105       length 4 instead of 6
+logi 2026/10/14              manual o12701    detected o12        length 3 instead of 6
+logi 2026/10/15              manual o12801    detected o0         length 2 instead of 6
+logi 2026/10/24              manual o14891    detected o0         length 2 instead of 6
+logi 2026/10/27              manual o14917    detected o3         length 2 instead of 6
+logiMix 2025/03/57           manual o10709    detected (none)     length 0 instead of 6
+logiMix 2025/09/35           manual o14181    detected o181       length 4 instead of 6
+
+==============================================================================
+2. FILENAME - WRONG CHARACTERS - 2 (0.18%)
+==============================================================================
+logiMix 2024/08/14           manual o12434    detected o12435    6:4->5
+logiMix 2025/09/28           manual o13528    detected o13520    6:8->0
+
+==============================================================================
+3. DIFFICULTY WRONG - 1 (0.09%)
+==============================================================================
+logiMix 2026/01/21           manual    2  detected      1
+
+==============================================================================
+4. HEIGHT WRONG - 8 (0.73%)
+==============================================================================
+logi 2023/10/11              manual   30  detected     20
+logi 2023/11/18_19           manual   40  detected     42
+logi 2023/11/25              manual   45  detected     43
+logi 2025/04/13              manual   30  detected     25
+logi 2025/09/7               manual   30  detected     25
+logi 2025/11/23              manual   45  detected     25
+logi 2026/12/26              manual   45  detected     30
+logiMix 2026/01/21           manual   45  detected     42
+
+==============================================================================
+5. WIDTH WRONG - 10 (0.91%)
+==============================================================================
+logi 2023/11/4               manual   30  detected     20
+logi 2024/02/30              manual   40  detected     41
+logi 2024/03/28              manual   45  detected     26
+logi 2024/07/18_19           manual   60  detected     61
+logi 2025/05/18_19           manual   60  detected     61
+logi 2025/07/30              manual   35  detected     34
+logi 2025/10/18_19           manual   60  detected     25
+logi 2026/06/18_19           manual   65  detected     66
+logi 2026/09/18_19           manual   60  detected     61
+logiMix 2022/06/57           manual   35  detected     36
+
+==============================================================================
+FILENAME CHARACTER CONFUSIONS (manual -> detected, only same-length cases)
+==============================================================================
+  4->5: 1
+  8->0: 1
+
+==============================================================================
+DETECTION ERRORS - 0 (0.00%)
+==============================================================================
+(none)
+
+ONLY IN THE MANUAL TABLE (no scan / not processed): 0
+
+ONLY IN THE DETECTED TABLE (missing in the manual table): 0

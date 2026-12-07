@@ -21,10 +21,16 @@ read_clue_sequences). They are cached in review/cache.json, so a second run only
 processes new or changed scans. Nothing outside review/ is written.
 
 Usage (from the PuzzlesProcessor folder):
-    python review_gallery.py                       # all logi + logiMix
-    python review_gallery.py --jobs 6              # parallel processes (default: CPU count - 1)
-    python review_gallery.py --only logi/2023/11   # just a part (path prefix after data/nonogram/)
-    python review_gallery.py --no-run              # rebuild the page from the cache only
+    python -m tools.nonogram.review_gallery                                # all logi + logiMix
+    python -m tools.nonogram.review_gallery --jobs 6                       # parallel processes (default: CPUs - 1)
+    python -m tools.nonogram.review_gallery --source logi --year 2023 --month 11
+    python -m tools.nonogram.review_gallery --sample 200 --seed 1          # 200 random scans
+    python -m tools.nonogram.review_gallery --no-run                       # rebuild the page from the cache only
+
+The file selection options (--source --year --month --puzzle --sample --seed --limit)
+are the same as in batch_runner.py. With a selection, the page and
+nonogram_features_detected.csv contain only the selected scans; run once without
+filters (e.g. with --no-run) to get the full CSV back.
 
 Keys on the page:
     <- / ->   previous / next puzzle
@@ -43,50 +49,29 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import cv2
 
-DATA_ROOT = os.path.join("../../data", "nonogram")
+from processors.common.file_selection import add_filter_arguments, filter_from_args, select_files
+from utils import list_all_puzzle_files
+
+DATA_ROOT = os.path.join("data", "nonogram")
 SOURCES = ("logi", "logiMix")
-OUT_DIR = "../../review"
-CACHE_VERSION = 2
+OUT_DIR = "review"
+CACHE_VERSION = 4
 
 
 # ---------------------------------------------------------------------------
 # Listing and ordering
 # ---------------------------------------------------------------------------
 
-def puzzle_number_key(name):
-    """'28' -> (28,), '3_1' -> (3, 1); names without digits go last."""
-    nums = tuple(int(n) for n in re.findall(r"\d+", name))
-    return nums if nums else (10 ** 9,)
-
-
-def list_puzzles(only=None):
-    """All scans as dicts with source / year / month / puzzle_no / path, in review order."""
-    items = []
-    for source in SOURCES:
-        src_dir = os.path.join(DATA_ROOT, source)
-        for root, _, files in os.walk(src_dir):
-            if "templates" in root.replace("\\", "/").lower():
-                continue
-            for f in files:
-                if not f.lower().endswith(".png"):
-                    continue
-                path = os.path.join(root, f).replace("\\", "/")
-                rel = path.split("data/nonogram/", 1)[-1]          # logi/2023/11/5.png
-                parts = rel.split("/")
-                if len(parts) != 4:
-                    continue                                       # not source/year/month/file
-                if only and not rel.startswith(only.strip("/")):
-                    continue
-                items.append({
-                    "path": path,
-                    "source": source,
-                    "year": parts[1],
-                    "month": parts[2],
-                    "puzzle_no": os.path.splitext(parts[3])[0],
-                })
-    items.sort(key=lambda it: (SOURCES.index(it["source"]), puzzle_number_key(it["year"]),
-                               puzzle_number_key(it["month"]), puzzle_number_key(it["puzzle_no"])))
-    return items
+def list_puzzles(file_filter=None):
+    """
+        Scans as dicts with source / year / month / puzzle_no / path, in review order
+        (source -> year -> month -> puzzle number). Only files laid out as
+        <source>/<year>/<month>/<no>.png are taken.
+    """
+    paths = [p.replace("\\", "/") for p in list_all_puzzle_files("nonogram", DATA_ROOT, list(SOURCES))]
+    return [{"path": f.path, "source": f.source, "year": f.year, "month": f.month, "puzzle_no": f.puzzle_no}
+            for f in select_files(paths, list(SOURCES), file_filter)
+            if f.year and f.month]
 
 
 def puzzle_tag(it):
@@ -96,6 +81,16 @@ def puzzle_tag(it):
 # ---------------------------------------------------------------------------
 # Detection (runs in worker processes)
 # ---------------------------------------------------------------------------
+
+AREA_PREVIEW_MAX = 1000     # px – longer side of the rows / columns previews
+
+
+def shrink(img, max_side):
+    """Scales the image down so that its longer side is at most max_side px."""
+    h, w = img.shape[:2]
+    k = max_side / max(h, w)
+    return cv2.resize(img, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA) if k < 1 else img
+
 
 def to_paper(area):
     """Binary area (ink = white) -> black ink on white paper, easier to read."""
@@ -113,10 +108,12 @@ def detect_one(path, tag, out_dir, thumb_width):
     from processors.nonogram.logi.ocr_misc import detect_difficulty_from_stars
     from processors.nonogram.logi.pipeline import extract_areas
     from processors.nonogram.logi.preprocessing import preprocess_image
+    from processors.nonogram.logi.sections_extraction import grow_id_area, id_box
 
     result = {"mtime": os.path.getmtime(path), "version": CACHE_VERSION,
               "difficulty": None, "filename": None, "height": None, "width": None,
-              "error": None, "thumb": None, "stars": None, "id": None}
+              "error": None, "thumb": None, "stars": None, "id": None, "id_added": None,
+              "rows": None, "columns": None, "row_sum": None, "col_sum": None}
 
     img = cv2.imread(path)
     if img is None:
@@ -148,9 +145,31 @@ def detect_one(path, tag, out_dir, thumb_width):
             if isinstance(difficulty, float) and difficulty.is_integer():
                 difficulty = int(difficulty)               # 4.0 -> 4
             result["difficulty"] = difficulty
+
+            # Pixels added to the ID characters by grow_id_area – drawn blue in filename_gallery
+            box = id_box(bin_full, grid)
+            if box is not None and areas.get("id") is not None:
+                _, added = grow_id_area(bin_full, box, return_added=True)
+                rel = f"crops/{tag}_id_added.png"
+                cv2.imwrite(os.path.join(out_dir, rel), added.astype("uint8") * 255)
+                result["id_added"] = rel
             result["filename"] = read_filename(areas["id"], off) if areas["id"] is not None else None
-            result["width"] = len(read_clue_sequences(areas["columns"], COLUMNS, off))
-            result["height"] = len(read_clue_sequences(areas["rows"], ROWS, off))
+            # Clue areas: small previews for problems_gallery
+            for name in ("rows", "columns"):
+                area = areas.get(name)
+                if area is not None and area.size:
+                    rel = f"crops/{tag}_{name}.jpg"
+                    cv2.imwrite(os.path.join(out_dir, rel), shrink(to_paper(area), AREA_PREVIEW_MAX),
+                                [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    result[name] = rel
+
+            column_seqs = read_clue_sequences(areas["columns"], COLUMNS, off)
+            row_seqs = read_clue_sequences(areas["rows"], ROWS, off)
+            result["width"] = len(column_seqs)
+            result["height"] = len(row_seqs)
+            # sums of all clue numbers – equal in a correctly read puzzle
+            result["col_sum"] = int(sum(sum(s) for s in column_seqs))
+            result["row_sum"] = int(sum(sum(s) for s in row_seqs))
     except Exception as e:
         result["error"] = f"{type(e).__name__}: {e}"
     return result
@@ -180,7 +199,7 @@ def is_fresh(entry, path, out_dir):
     if entry.get("mtime") != os.path.getmtime(path):
         return False
     return all(entry.get(k) is None or os.path.exists(os.path.join(out_dir, entry[k]))
-               for k in ("thumb", "stars", "id"))
+               for k in ("thumb", "stars", "id", "id_added", "rows", "columns"))
 
 
 # ---------------------------------------------------------------------------
@@ -397,12 +416,12 @@ def write_detected_csv(items, cache, out_dir):
     """Detected values only (before review) - handy for comparing later."""
     path = os.path.join(out_dir, "nonogram_features_detected.csv")
     with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write("source,year,month,puzzle_no,difficulty,filename,height,width,error,path\n")
+        f.write("source,year,month,puzzle_no,difficulty,filename,height,width,row_sum,col_sum,error,path\n")
         for it in items:
             e = cache.get(it["path"], {})
             vals = [it["source"], it["year"], it["month"], it["puzzle_no"],
                     e.get("difficulty"), e.get("filename"), e.get("height"), e.get("width"),
-                    e.get("error"), it["path"]]
+                    e.get("row_sum"), e.get("col_sum"), e.get("error"), it["path"]]
             cells = ["" if v is None else str(v) for v in vals]
             f.write(",".join(f'"{c}"' if any(ch in c for ch in ',"\n') else c
                              for c in (c.replace('"', '""') for c in cells)) + "\n")
@@ -414,7 +433,7 @@ def write_detected_csv(items, cache, out_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default=OUT_DIR)
-    parser.add_argument("--only", help="path prefix after data/nonogram/, e.g. logi/2023/11")
+    add_filter_arguments(parser)
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     parser.add_argument("--thumb-width", type=int, default=1400)
     parser.add_argument("--no-run", action="store_true", help="do not run detection, use the cache only")
@@ -426,8 +445,9 @@ def main():
     cache_path = os.path.join(args.out, "cache.json")
     cache = load_cache(cache_path)
 
-    items = list_puzzles(args.only)
-    print(f"{len(items)} scans ({', '.join(SOURCES)})")
+    file_filter = filter_from_args(args)
+    items = list_puzzles(file_filter)
+    print(f"{len(items)} scans ({file_filter.describe()})")
 
     todo = [] if args.no_run else [it for it in items
                                    if args.force or not is_fresh(cache.get(it["path"]), it["path"], args.out)]

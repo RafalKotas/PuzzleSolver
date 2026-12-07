@@ -1,0 +1,38 @@
+Manual : logs_and_notes\nonogram_manual_features.csv
+Before : logs_and_notes\baselines\v2_star_max170_all\nonogram_features_detected.csv
+After  : logs_and_notes\baselines\v3_stars_left200_all\nonogram_features_detected.csv
+Compared puzzles (in all three): 1095
+
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        51 (  4.7%)     51 (  4.7%)       0       0   same
+difficulty      16 (  1.5%)      8 (  0.7%)       8       0   better
+height          12 (  1.1%)     12 (  1.1%)       0       0   same
+width           16 (  1.5%)     16 (  1.5%)       0       0   same
+
+=== FILENAME: BROKEN (right before, wrong now) – 0
+  (none)
+=== FILENAME: FIXED – 0
+  (none)
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 8
+  logi 2024/04/31            manual 5  before 4  after 5
+  logiMix 2024/07/57         manual 5  before 4  after 5
+  logiMix 2025/10/57         manual 5  before 4  after 5
+  logiMix 2025/11/42         manual 4  before 2  after 4
+  logiMix 2025/09/57         manual 5  before 4  after 5
+  logiMix 2026/03/49         manual 5  before 4  after 5
+  logiMix 2026/04/57         manual 5  before 4  after 5
+  logiMix 2026/08/57         manual 5  before 4  after 5
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)

@@ -1,0 +1,31 @@
+Manual : logs_and_notes\nonogram_manual_features.csv
+Before : logs_and_notes\baselines\v5_star_aspect_all\nonogram_features_detected.csv
+After  : logs_and_notes\baselines\v6_merge_gap10_all\nonogram_features_detected.csv
+Compared puzzles (in all three): 1095
+
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        51 (  4.7%)     51 (  4.7%)       0       0   same
+difficulty       2 (  0.2%)      1 (  0.1%)       1       0   better
+height          12 (  1.1%)     12 (  1.1%)       0       0   same
+width           16 (  1.5%)     16 (  1.5%)       0       0   same
+
+=== FILENAME: BROKEN (right before, wrong now) – 0
+  (none)
+=== FILENAME: FIXED – 0
+  (none)
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 1
+  logi 2025/09/7             manual 2  before 0  after 2
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)

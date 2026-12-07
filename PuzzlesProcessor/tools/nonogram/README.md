@@ -19,6 +19,29 @@ current folder, so all paths (`data/`, `review/`, `logs_and_notes/` …) are rel
 
 Every script has `--help`.
 
+## Choosing which puzzles to process
+
+`batch_runner.py` and `review_gallery` take the same selection options
+(`processors/common/file_selection.py`):
+
+| Option | Meaning |
+|---|---|
+| `--source logi logiMix` | only these sources |
+| `--year 2023 2024` | only these years |
+| `--month 10 11` | only these months (`7` and `07` are the same) |
+| `--puzzle 5 18_19` | only these puzzle numbers (file name without `.png`) |
+| `--sample 200 --seed 1` | 200 files at random; the same seed gives the same files |
+| `--limit 200` | the first 200 files after the other filters |
+
+Files are ordered source → year → month → puzzle number. `batch_runner.py ... --dry-run`
+only lists the selected files. For a partial run write the report elsewhere, so the full
+report is kept:
+
+```
+python batch_runner.py nonogram --source logi --year 2023 --month 11 --report logs_and_notes/batch_report_2023_11.txt
+python batch_runner.py nonogram --sample 200 --seed 1 --report logs_and_notes/batch_report_sample200.txt
+```
+
 ## Inputs
 
 | Path | What it is |
@@ -86,11 +109,38 @@ python -m tools.nonogram.difficulty_gallery --manual logs_and_notes/nonogram_man
 | `review_gallery` | detects difficulty / filename / height / width for every scan (parallel, cached), page to review them by hand with ← → and Enter, export to CSV | `review/index.html`, `review/nonogram_features_detected.csv`, `review/cache.json` |
 | `compare_features` | detected vs manual: wrong filename length, wrong filename characters, wrong difficulty / height / width, with % | `logs_and_notes/features_report.txt` |
 | `difficulty_gallery` | puzzles with wrong difficulty, every component of the stars area boxed (green = counted, red = rejected, with size) | `review/difficulty.html` |
+| `problems_gallery` | every puzzle with at least one wrong feature (difficulty, filename, height, width, row sum ≠ column sum): ✓/✗ table, scan, stars, ID, clue areas; `problems.csv` with a rescan suggestion | `review/problems.html`, `review/problems.csv` |
+| `filename_gallery` | puzzles with wrong filename, split into wrong length / wrong characters; every character box with the recognized character (green = same as manual, red = different) | `review/filename.html` |
 
-`review_gallery` options: `--only logi/2023/11` (part of the scans), `--no-run` (only rebuild
+`review_gallery` options: the selection options above (part of the scans), `--no-run` (only rebuild
 the page and the CSV from the cache), `--force` (detect everything again, e.g. after changing
 the pipeline), `--jobs N`.
 Review work done on the page is stored in the browser – export the CSV from time to time.
+
+### 5. Is the new version better? (baselines)
+
+One command does all of it (see `logs_and_notes/baselines/README.md`):
+
+```
+python -m tools.nonogram.make_baseline v1_star_merge --source logi logiMix --limit 200 --compare-with v0_first200
+python -m tools.nonogram.make_baseline v1_star_merge --source logi logiMix --limit 200 --compare-with v0_first200 --only-compare
+```
+
+The second form only refreshes the reports (e.g. after fixing the manual table).
+The single steps, if you need them:
+
+Keep the results of every version in its own folder, e.g. `logs_and_notes/baselines/v0_first200/`:
+`commit.txt`, `batch_report.txt`, `features_report.txt`, `nonogram_features_detected.csv`.
+After changing the code, run the same selection again (`review_gallery --force`, because the
+cache does not know the code changed) into a new folder and compare:
+
+```
+python -m tools.common.compare_reports logs_and_notes/baselines/v0_first200/batch_report.txt logs_and_notes/baselines/v1_star_merge/batch_report.txt
+python -m tools.nonogram.compare_feature_versions --manual logs_and_notes/nonogram_manual_features.csv --before logs_and_notes/baselines/v0_first200/nonogram_features_detected.csv --after logs_and_notes/baselines/v1_star_merge/nonogram_features_detected.csv --out logs_and_notes/baselines/v1_star_merge/compare_with_v0.txt
+```
+
+`compare_feature_versions` prints for each feature: errors before / after, fixed, broken
+(right before, wrong now – those need a look).
 
 ## Output folders
 

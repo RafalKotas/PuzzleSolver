@@ -31,20 +31,30 @@ def binarize(img, thresh=180):
     return bin_img
 
 
-def rotate_image(img, angle_deg):
+def rotate_image(img, angle_deg, fill=(255, 255, 255)):
     """
         Rotates the image by the given angle (in degrees) around its center.
+
+        The image is first padded with white on every side, by as much as the rotation
+        can move a pixel near the border. Without it, content close to the edge of the
+        scan is rotated out of the image and lost – e.g. the puzzle ID printed just above
+        the bottom edge lost its bottom part (digits cut by a straight line) and the
+        small 'o' completely (logi 2025/10/3_2, logi 2025/12/18_19).
+        So the result is a bit bigger than the input (by 2 × pad in both directions).
         Returns the rotated image.
     """
     h, w = img.shape[:2]
-    center = (w // 2, h // 2)
-    rotation_matrix = cv2.getRotationMatrix2D(center, angle_deg, 1.0)
+    pad = int(math.ceil(0.5 * max(h, w) * abs(math.sin(math.radians(angle_deg))))) + 2
+    padded = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=fill)
+    ph, pw = padded.shape[:2]
+    rotation_matrix = cv2.getRotationMatrix2D((pw // 2, ph // 2), angle_deg, 1.0)
     return cv2.warpAffine(
-        img,
+        padded,
         rotation_matrix,
-        (w, h),
+        (pw, ph),
         flags=cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_REPLICATE,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=fill,
     )
 
 

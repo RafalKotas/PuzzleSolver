@@ -1,0 +1,219 @@
+Manual : logs_and_notes\nonogram_manual_features.csv
+Before : logs_and_notes\baselines\v1_all\nonogram_features_detected.csv
+After  : logs_and_notes\baselines\v2_star_max170_all\nonogram_features_detected.csv
+Compared puzzles (in all three): 1095
+
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        72 (  6.6%)     51 (  4.7%)      22       1   better, but check broken
+difficulty     127 ( 11.6%)     16 (  1.5%)     112       1   better, but check broken
+height          41 (  3.7%)     12 (  1.1%)      29       0   better
+width           45 (  4.1%)     16 (  1.5%)      29       0   better
+
+=== FILENAME: BROKEN (right before, wrong now) – 1
+  logi 2026/10/9             manual o11851  before o11851  after o1151
+=== FILENAME: FIXED – 22
+  logi 2026/10/10            manual o14822  before None  after o14822
+  logi 2026/10/11            manual o13957  before None  after o13957
+  logi 2026/10/12            manual o12240  before None  after o12240
+  logi 2026/10/16            manual o13650  before None  after o13650
+  logi 2026/10/17            manual o13922  before None  after o13922
+  logi 2026/10/18_19         manual o14561  before None  after o14561
+  logi 2026/10/20            manual o13701  before None  after o13701
+  logi 2026/10/21            manual o12310  before None  after o12310
+  logi 2026/10/22            manual o13695  before None  after o13695
+  logi 2026/10/25            manual o13599  before None  after o13599
+  logi 2026/10/26            manual o13877  before None  after o13877
+  logi 2026/10/28            manual o14890  before None  after o14890
+  logi 2026/10/29            manual o12572  before None  after o12572
+  logi 2026/10/30            manual o13779  before None  after o13779
+  logi 2026/10/31            manual o14916  before None  after o14916
+  logi 2026/10/32            manual o10008  before None  after o10008
+  logi 2026/10/3_1           manual o07051  before None  after o07051
+  logi 2026/10/3_2           manual o08987  before None  after o08987
+  logi 2026/10/4             manual o02075  before None  after o02075
+  logi 2026/10/5             manual o02112  before None  after o02112
+  logi 2026/10/6             manual o12422  before None  after o12422
+  logi 2026/10/8             manual o14457  before None  after o14457
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 1
+  logi 2025/07/30            manual 5  before 5  after 6
+=== DIFFICULTY: FIXED – 112
+  logi 2026/10/10            manual 2  before None  after 2
+  logi 2026/10/11            manual 3  before None  after 3
+  logi 2026/10/12            manual 3  before None  after 3
+  logi 2026/10/13            manual 3  before None  after 3
+  logi 2026/10/14            manual 3  before None  after 3
+  logi 2026/10/15            manual 4  before None  after 4
+  logi 2026/10/16            manual 4  before None  after 4
+  logi 2026/10/17            manual 4  before None  after 4
+  logi 2026/10/18_19         manual 5  before None  after 5
+  logi 2026/10/20            manual 4  before None  after 4
+  logi 2026/10/21            manual 4  before None  after 4
+  logi 2026/10/22            manual 4  before None  after 4
+  logi 2026/10/23            manual 4  before None  after 4
+  logi 2026/10/24            manual 4  before None  after 4
+  logi 2026/10/25            manual 4  before None  after 4
+  logi 2026/10/26            manual 4  before None  after 4
+  logi 2026/10/27            manual 4  before None  after 4
+  logi 2026/10/28            manual 4  before None  after 4
+  logi 2026/10/29            manual 4  before None  after 4
+  logi 2026/10/30            manual 5  before None  after 5
+  logi 2026/10/31            manual 5  before None  after 5
+  logi 2026/10/32            manual 5  before None  after 5
+  logi 2026/10/3_1           manual 1  before None  after 1
+  logi 2026/10/3_2           manual 1  before None  after 1
+  logi 2026/10/4             manual 1  before None  after 1
+  logi 2026/10/5             manual 1  before None  after 1
+  logi 2026/10/6             manual 1  before None  after 1
+  logi 2026/10/7             manual 2  before None  after 2
+  logi 2026/10/8             manual 2  before None  after 2
+  logiMix 2022/10/42         manual 4  before 0  after 4
+  logiMix 2022/10/49         manual 4  before 0  after 4
+  logiMix 2022/10/57         manual 5  before 1  after 5
+  logiMix 2022/11/42         manual 4  before 0  after 4
+  logiMix 2022/11/49         manual 4  before 0  after 4
+  logiMix 2022/11/57         manual 5  before 1  after 5
+  logiMix 2022/12/42         manual 4  before 0  after 4
+  logiMix 2022/12/49         manual 4  before 0  after 4
+  logiMix 2022/12/57         manual 5  before 0  after 5
+  logiMix 2022/07/57         manual 5  before 1  after 5
+  logiMix 2022/08/57         manual 5  before 0  after 5
+  logiMix 2022/09/42         manual 4  before 0  after 4
+  logiMix 2022/09/49         manual 4  before 0  after 4
+  logiMix 2022/09/57         manual 5  before 1  after 5
+  logiMix 2023/01/42         manual 4  before 0  after 4
+  logiMix 2023/01/49         manual 4  before 0  after 4
+  logiMix 2023/01/57         manual 4  before 0  after 4
+  logiMix 2023/10/42         manual 4  before 0  after 4
+  logiMix 2023/10/49         manual 4  before 1  after 4
+  logiMix 2023/11/42         manual 4  before 0  after 4
+  logiMix 2023/11/49         manual 4  before 0  after 4
+  logiMix 2023/11/57         manual 4  before 2  after 4
+  logiMix 2024/01/42         manual 4  before 0  after 4
+  logiMix 2024/01/49         manual 4  before 0  after 4
+  logiMix 2024/01/57         manual 4  before 0  after 4
+  logiMix 2024/02/42         manual 4  before 0  after 4
+  logiMix 2024/02/49         manual 4  before 0  after 4
+  logiMix 2024/02/57         manual 4  before 0  after 4
+  logiMix 2024/03/42         manual 4  before 0  after 4
+  logiMix 2024/03/49         manual 4  before 0  after 4
+  logiMix 2024/03/57         manual 4  before 0  after 4
+  logiMix 2024/04/42         manual 4  before 0  after 4
+  logiMix 2024/04/49         manual 4  before 0  after 4
+  logiMix 2024/05/42         manual 4  before 0  after 4
+  logiMix 2024/05/49         manual 4  before 0  after 4
+  logiMix 2024/05/57         manual 4  before 0  after 4
+  logiMix 2024/06/42         manual 4  before 0  after 4
+  logiMix 2024/06/49         manual 4  before 0  after 4
+  logiMix 2024/06/57         manual 4  before 0  after 4
+  logiMix 2024/07/42         manual 4  before 0  after 4
+  logiMix 2024/07/49         manual 4  before 0  after 4
+  logiMix 2024/08/42         manual 4  before 0  after 4
+  logiMix 2024/08/49         manual 4  before 0  after 4
+  logiMix 2024/08/57         manual 4  before 0  after 4
+  logiMix 2025/01/49         manual 4  before 0  after 4
+  logiMix 2025/01/57         manual 5  before 0  after 5
+  logiMix 2025/10/49         manual 4  before 0  after 4
+  logiMix 2025/11/49         manual 4  before 0  after 4
+  logiMix 2025/11/57         manual 5  before 0  after 5
+  logiMix 2025/12/49         manual 4  before 0  after 4
+  logiMix 2025/12/57         manual 5  before 0  after 5
+  logiMix 2025/03/49         manual 4  before 0  after 4
+  logiMix 2025/03/57         manual 5  before 0  after 5
+  logiMix 2025/04/49         manual 4  before 2  after 4
+  logiMix 2025/04/57         manual 4  before 0  after 4
+  logiMix 2025/05/49         manual 4  before 0  after 4
+  logiMix 2025/05/57         manual 5  before 0  after 5
+  logiMix 2025/06/49         manual 4  before 0  after 4
+  logiMix 2025/06/57         manual 5  before 1  after 5
+  logiMix 2025/07/49         manual 4  before 0  after 4
+  logiMix 2025/07/57         manual 5  before 1  after 5
+  logiMix 2025/08/49         manual 4  before 0  after 4
+  logiMix 2025/08/57         manual 5  before 1  after 5
+  logiMix 2025/09/49         manual 4  before 0  after 4
+  logiMix 2026/01/49         manual 5  before 0  after 5
+  logiMix 2026/01/57         manual 5  before 0  after 5
+  logiMix 2026/10/49         manual 4  before 0  after 4
+  logiMix 2026/10/57         manual 5  before 1  after 5
+  logiMix 2026/11/49         manual 4  before 0  after 4
+  logiMix 2026/11/57         manual 5  before 0  after 5
+  logiMix 2026/12/49         manual 4  before 0  after 4
+  logiMix 2026/12/57         manual 5  before 0  after 5
+  logiMix 2026/02/49         manual 5  before 0  after 5
+  logiMix 2026/02/57         manual 5  before 0  after 5
+  logiMix 2026/03/57         manual 5  before 1  after 5
+  logiMix 2026/04/49         manual 4  before 0  after 4
+  logiMix 2026/05/49         manual 4  before 0  after 4
+  logiMix 2026/05/57         manual 5  before 1  after 5
+  logiMix 2026/06/49         manual 4  before 0  after 4
+  logiMix 2026/06/57         manual 5  before 1  after 5
+  logiMix 2026/08/49         manual 4  before 0  after 4
+  logiMix 2026/09/49         manual 4  before 0  after 4
+  logiMix 2026/09/57         manual 5  before 1  after 5
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 29
+  logi 2026/10/10            manual 30  before None  after 30
+  logi 2026/10/11            manual 25  before None  after 25
+  logi 2026/10/12            manual 25  before None  after 25
+  logi 2026/10/13            manual 30  before None  after 30
+  logi 2026/10/14            manual 45  before None  after 45
+  logi 2026/10/15            manual 45  before None  after 45
+  logi 2026/10/16            manual 40  before None  after 40
+  logi 2026/10/17            manual 45  before None  after 45
+  logi 2026/10/18_19         manual 40  before None  after 40
+  logi 2026/10/20            manual 45  before None  after 45
+  logi 2026/10/21            manual 40  before None  after 40
+  logi 2026/10/22            manual 40  before None  after 40
+  logi 2026/10/23            manual 30  before None  after 30
+  logi 2026/10/24            manual 45  before None  after 45
+  logi 2026/10/25            manual 45  before None  after 45
+  logi 2026/10/26            manual 45  before None  after 45
+  logi 2026/10/27            manual 30  before None  after 30
+  logi 2026/10/28            manual 30  before None  after 30
+  logi 2026/10/29            manual 30  before None  after 30
+  logi 2026/10/30            manual 40  before None  after 40
+  logi 2026/10/31            manual 45  before None  after 45
+  logi 2026/10/32            manual 30  before None  after 30
+  logi 2026/10/3_1           manual 20  before None  after 20
+  logi 2026/10/3_2           manual 20  before None  after 20
+  logi 2026/10/4             manual 30  before None  after 30
+  logi 2026/10/5             manual 35  before None  after 35
+  logi 2026/10/6             manual 45  before None  after 45
+  logi 2026/10/7             manual 35  before None  after 35
+  logi 2026/10/8             manual 40  before None  after 40
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 29
+  logi 2026/10/10            manual 45  before None  after 45
+  logi 2026/10/11            manual 40  before None  after 40
+  logi 2026/10/12            manual 45  before None  after 45
+  logi 2026/10/13            manual 40  before None  after 40
+  logi 2026/10/14            manual 30  before None  after 30
+  logi 2026/10/15            manual 30  before None  after 30
+  logi 2026/10/16            manual 25  before None  after 25
+  logi 2026/10/17            manual 25  before None  after 25
+  logi 2026/10/18_19         manual 60  before None  after 60
+  logi 2026/10/20            manual 25  before None  after 25
+  logi 2026/10/21            manual 30  before None  after 30
+  logi 2026/10/22            manual 30  before None  after 30
+  logi 2026/10/23            manual 40  before None  after 40
+  logi 2026/10/24            manual 30  before None  after 30
+  logi 2026/10/25            manual 30  before None  after 30
+  logi 2026/10/26            manual 30  before None  after 30
+  logi 2026/10/27            manual 45  before None  after 45
+  logi 2026/10/28            manual 45  before None  after 45
+  logi 2026/10/29            manual 45  before None  after 45
+  logi 2026/10/30            manual 30  before None  after 30
+  logi 2026/10/31            manual 30  before None  after 30
+  logi 2026/10/32            manual 40  before None  after 40
+  logi 2026/10/3_1           manual 30  before None  after 30
+  logi 2026/10/3_2           manual 30  before None  after 30
+  logi 2026/10/4             manual 25  before None  after 25
+  logi 2026/10/5             manual 30  before None  after 30
+  logi 2026/10/6             manual 30  before None  after 30
+  logi 2026/10/7             manual 30  before None  after 30
+  logi 2026/10/8             manual 30  before None  after 30

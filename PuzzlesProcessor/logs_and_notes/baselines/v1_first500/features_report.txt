@@ -1,0 +1,685 @@
+Manual table : logs_and_notes\nonogram_manual_features.csv (1095 rows)
+Detected     : logs_and_notes\baselines\v1_first500\nonogram_features_detected.csv (500 rows)
+Compared     : 500 nonograms (present in both)
+
+SUMMARY
+  filename wrong length     :   12  (2.40%)
+  filename wrong characters :    6  (1.20%)
+  filename wrong (together) :   18  (3.60%)
+  difficulty wrong          :    2  (0.40%)
+  height wrong              :    8  (1.60%)
+  width wrong               :   11  (2.20%)
+  detection errors          :    0  (0.00%)  - their missing values are counted as wrong above
+
+==============================================================================
+1. FILENAME - WRONG LENGTH - 12 (2.40%)
+==============================================================================
+logi 2024/01/25              manual o11979    detected o119189    length 7 instead of 6
+logi 2024/02/3_1             manual o10355    detected (none)     length 0 instead of 6
+logi 2024/02/3_2             manual o11986    detected (none)     length 0 instead of 6
+logi 2024/02/32              manual o12894    detected o1117      length 5 instead of 6
+logi 2024/03/3_2             manual o12267    detected (none)     length 0 instead of 6
+logi 2024/06/4               manual o10304    detected o0304      length 5 instead of 6
+logi 2025/03/24              manual o13657    detected o3657      length 5 instead of 6
+logi 2025/06/3_2             manual o11818    detected o1818      length 5 instead of 6
+logi 2025/06/10              manual o06171    detected o0617      length 5 instead of 6
+logi 2025/07/3_2             manual o08965    detected o0904648   length 8 instead of 6
+logi 2025/08/7               manual o10925    detected o094245    length 7 instead of 6
+logi 2025/09/15              manual o13507    detected o3507      length 5 instead of 6
+
+==============================================================================
+2. FILENAME - WRONG CHARACTERS - 6 (1.20%)
+==============================================================================
+logi 2023/11/21              manual o12900    detected o12906    6:0->6
+logi 2023/11/22              manual o12900    detected o12906    6:0->6
+logi 2023/11/23              manual o12900    detected o12906    6:0->6
+logi 2024/02/14              manual o09294    detected o69294    2:0->6
+logi 2024/05/9               manual o12708    detected o12706    6:8->6
+logi 2025/06/16              manual o14080    detected o11117    3:4->1, 4:0->1, 5:8->1, 6:0->7
+
+==============================================================================
+3. DIFFICULTY WRONG - 2 (0.40%)
+==============================================================================
+logi 2024/04/31              manual    5  detected      4
+logi 2025/09/7               manual    2  detected      0
+
+==============================================================================
+4. HEIGHT WRONG - 8 (1.60%)
+==============================================================================
+logi 2023/10/7               manual   25  detected     30
+logi 2023/10/11              manual   30  detected     20
+logi 2023/11/18_19           manual   40  detected     42
+logi 2023/11/25              manual   45  detected     43
+logi 2024/02/6               manual   30  detected     35
+logi 2024/06/13              manual   30  detected     40
+logi 2025/03/30              manual   30  detected     40
+logi 2025/09/7               manual   30  detected     25
+
+==============================================================================
+5. WIDTH WRONG - 11 (2.20%)
+==============================================================================
+logi 2023/10/7               manual   30  detected     25
+logi 2023/11/4               manual   30  detected     20
+logi 2024/02/6               manual   35  detected     30
+logi 2024/02/30              manual   40  detected     41
+logi 2024/03/28              manual   45  detected     27
+logi 2024/06/13              manual   40  detected     30
+logi 2024/07/18_19           manual   60  detected     61
+logi 2025/03/30              manual   40  detected     30
+logi 2025/05/18_19           manual   60  detected     61
+logi 2025/07/30              manual   35  detected     34
+logi 2025/09/12              manual   40  detected     45
+
+==============================================================================
+FILENAME CHARACTER CONFUSIONS (manual -> detected, only same-length cases)
+==============================================================================
+  0->6: 4
+  8->6: 1
+  4->1: 1
+  0->1: 1
+  8->1: 1
+  0->7: 1
+
+==============================================================================
+DETECTION ERRORS - 0 (0.00%)
+==============================================================================
+(none)
+
+ONLY IN THE MANUAL TABLE (no scan / not processed): 595
+  logi 2025/09/20
+  logi 2025/09/21
+  logi 2025/09/22
+  logi 2025/09/23
+  logi 2025/09/26
+  logi 2025/09/27
+  logi 2025/09/28
+  logi 2025/09/29
+  logi 2025/09/30
+  logi 2025/09/31
+  logi 2025/09/32
+  logi 2025/10/3_1
+  logi 2025/10/3_2
+  logi 2025/10/4
+  logi 2025/10/5
+  logi 2025/10/6
+  logi 2025/10/7
+  logi 2025/10/8
+  logi 2025/10/9
+  logi 2025/10/10
+  logi 2025/10/11
+  logi 2025/10/12
+  logi 2025/10/13
+  logi 2025/10/14
+  logi 2025/10/15
+  logi 2025/10/16
+  logi 2025/10/17
+  logi 2025/10/18_19
+  logi 2025/10/20
+  logi 2025/10/21
+  logi 2025/10/22
+  logi 2025/10/23
+  logi 2025/10/24
+  logi 2025/10/25
+  logi 2025/10/26
+  logi 2025/10/27
+  logi 2025/10/28
+  logi 2025/10/29
+  logi 2025/10/30
+  logi 2025/10/31
+  logi 2025/10/32
+  logi 2025/11/3_1
+  logi 2025/11/3_2
+  logi 2025/11/4
+  logi 2025/11/5
+  logi 2025/11/6
+  logi 2025/11/7
+  logi 2025/11/8
+  logi 2025/11/9
+  logi 2025/11/10
+  logi 2025/11/11
+  logi 2025/11/12
+  logi 2025/11/13
+  logi 2025/11/14
+  logi 2025/11/15
+  logi 2025/11/16
+  logi 2025/11/17
+  logi 2025/11/18_19
+  logi 2025/11/20
+  logi 2025/11/21
+  logi 2025/11/22
+  logi 2025/11/23
+  logi 2025/11/24
+  logi 2025/11/25
+  logi 2025/11/26
+  logi 2025/11/27
+  logi 2025/11/28
+  logi 2025/11/29
+  logi 2025/11/30
+  logi 2025/11/31
+  logi 2025/11/32
+  logi 2025/12/3_1
+  logi 2025/12/3_2
+  logi 2025/12/4
+  logi 2025/12/5
+  logi 2025/12/6
+  logi 2025/12/7
+  logi 2025/12/8
+  logi 2025/12/9
+  logi 2025/12/10
+  logi 2025/12/11
+  logi 2025/12/12
+  logi 2025/12/13
+  logi 2025/12/14
+  logi 2025/12/15_1
+  logi 2025/12/15_2
+  logi 2025/12/16
+  logi 2025/12/17
+  logi 2025/12/18_19
+  logi 2025/12/20
+  logi 2025/12/21
+  logi 2025/12/22
+  logi 2025/12/23
+  logi 2025/12/24
+  logi 2025/12/25
+  logi 2025/12/26
+  logi 2025/12/27
+  logi 2025/12/28
+  logi 2025/12/29
+  logi 2025/12/30
+  logi 2025/12/31
+  logi 2025/12/32
+  logi 2026/06/3_1
+  logi 2026/06/3_2
+  logi 2026/06/4
+  logi 2026/06/5
+  logi 2026/06/6
+  logi 2026/06/7
+  logi 2026/06/8
+  logi 2026/06/9
+  logi 2026/06/10
+  logi 2026/06/11
+  logi 2026/06/12
+  logi 2026/06/13
+  logi 2026/06/14
+  logi 2026/06/15
+  logi 2026/06/16
+  logi 2026/06/17
+  logi 2026/06/18_19
+  logi 2026/06/20
+  logi 2026/06/21
+  logi 2026/06/22
+  logi 2026/06/23
+  logi 2026/06/24
+  logi 2026/06/25
+  logi 2026/06/26
+  logi 2026/06/27
+  logi 2026/06/28
+  logi 2026/06/29
+  logi 2026/06/30
+  logi 2026/06/31
+  logi 2026/06/32
+  logi 2026/07/3_1
+  logi 2026/07/3_2
+  logi 2026/07/4
+  logi 2026/07/5
+  logi 2026/07/6
+  logi 2026/07/7
+  logi 2026/07/8
+  logi 2026/07/9
+  logi 2026/07/10
+  logi 2026/07/11
+  logi 2026/07/12
+  logi 2026/07/13
+  logi 2026/07/14
+  logi 2026/07/15_1
+  logi 2026/07/15_2
+  logi 2026/07/16
+  logi 2026/07/17
+  logi 2026/07/18_19
+  logi 2026/07/20
+  logi 2026/07/21
+  logi 2026/07/22
+  logi 2026/07/23
+  logi 2026/07/24
+  logi 2026/07/25
+  logi 2026/07/26
+  logi 2026/07/27
+  logi 2026/07/28
+  logi 2026/07/29
+  logi 2026/07/30
+  logi 2026/07/31
+  logi 2026/07/32
+  logi 2026/08/3_1
+  logi 2026/08/3_2
+  logi 2026/08/4
+  logi 2026/08/5
+  logi 2026/08/6
+  logi 2026/08/7
+  logi 2026/08/8
+  logi 2026/08/9
+  logi 2026/08/10
+  logi 2026/08/11
+  logi 2026/08/12
+  logi 2026/08/13
+  logi 2026/08/14
+  logi 2026/08/15
+  logi 2026/08/16
+  logi 2026/08/17
+  logi 2026/08/18_19
+  logi 2026/08/20
+  logi 2026/08/21
+  logi 2026/08/22
+  logi 2026/08/23
+  logi 2026/08/24
+  logi 2026/08/25
+  logi 2026/08/26
+  logi 2026/08/27
+  logi 2026/08/28
+  logi 2026/08/29
+  logi 2026/08/30
+  logi 2026/08/31
+  logi 2026/08/32
+  logi 2026/09/3
+  logi 2026/09/4
+  logi 2026/09/5
+  logi 2026/09/6
+  logi 2026/09/7
+  logi 2026/09/8
+  logi 2026/09/9
+  logi 2026/09/10
+  logi 2026/09/11
+  logi 2026/09/12
+  logi 2026/09/13
+  logi 2026/09/14
+  logi 2026/09/15
+  logi 2026/09/16
+  logi 2026/09/17
+  logi 2026/09/18_19
+  logi 2026/09/20
+  logi 2026/09/21
+  logi 2026/09/22
+  logi 2026/09/23
+  logi 2026/09/24
+  logi 2026/09/25
+  logi 2026/09/26
+  logi 2026/09/27
+  logi 2026/09/28
+  logi 2026/09/29
+  logi 2026/09/30
+  logi 2026/09/31
+  logi 2026/09/32
+  logi 2026/10/3_1
+  logi 2026/10/3_2
+  logi 2026/10/4
+  logi 2026/10/5
+  logi 2026/10/6
+  logi 2026/10/7
+  logi 2026/10/8
+  logi 2026/10/9
+  logi 2026/10/10
+  logi 2026/10/11
+  logi 2026/10/12
+  logi 2026/10/13
+  logi 2026/10/14
+  logi 2026/10/15
+  logi 2026/10/16
+  logi 2026/10/17
+  logi 2026/10/18_19
+  logi 2026/10/20
+  logi 2026/10/21
+  logi 2026/10/22
+  logi 2026/10/23
+  logi 2026/10/24
+  logi 2026/10/25
+  logi 2026/10/26
+  logi 2026/10/27
+  logi 2026/10/28
+  logi 2026/10/29
+  logi 2026/10/30
+  logi 2026/10/31
+  logi 2026/10/32
+  logi 2026/11/3_1
+  logi 2026/11/3_2
+  logi 2026/11/4
+  logi 2026/11/5
+  logi 2026/11/6
+  logi 2026/11/7
+  logi 2026/11/8
+  logi 2026/11/9
+  logi 2026/11/10
+  logi 2026/11/11
+  logi 2026/11/12
+  logi 2026/11/13
+  logi 2026/11/14
+  logi 2026/11/15
+  logi 2026/11/16
+  logi 2026/11/17
+  logi 2026/11/18_19
+  logi 2026/11/20
+  logi 2026/11/21
+  logi 2026/11/22
+  logi 2026/11/23
+  logi 2026/11/24
+  logi 2026/11/25
+  logi 2026/11/26
+  logi 2026/11/27
+  logi 2026/11/28
+  logi 2026/11/29
+  logi 2026/11/30
+  logi 2026/11/31
+  logi 2026/11/32
+  logi 2026/12/3_1
+  logi 2026/12/3_2
+  logi 2026/12/4
+  logi 2026/12/5
+  logi 2026/12/6
+  logi 2026/12/7
+  logi 2026/12/8
+  logi 2026/12/9
+  logi 2026/12/10
+  logi 2026/12/11
+  logi 2026/12/12
+  logi 2026/12/13
+  logi 2026/12/14
+  logi 2026/12/15_1
+  logi 2026/12/15_2
+  logi 2026/12/16
+  logi 2026/12/17
+  logi 2026/12/18_19_edited
+  logi 2026/12/20
+  logi 2026/12/21
+  logi 2026/12/22
+  logi 2026/12/23
+  logi 2026/12/24
+  logi 2026/12/25
+  logi 2026/12/26
+  logi 2026/12/27
+  logi 2026/12/28
+  logi 2026/12/29
+  logi 2026/12/30
+  logi 2026/12/31
+  logi 2026/12/32
+  logi 2026/12/33_1
+  logi 2026/12/33_2
+  logiMix 2022/06/14
+  logiMix 2022/06/21
+  logiMix 2022/06/28
+  logiMix 2022/06/35
+  logiMix 2022/06/42
+  logiMix 2022/06/49
+  logiMix 2022/06/57
+  logiMix 2022/07/14
+  logiMix 2022/07/21
+  logiMix 2022/07/28
+  logiMix 2022/07/35
+  logiMix 2022/07/42
+  logiMix 2022/07/49
+  logiMix 2022/07/57
+  logiMix 2022/08/14
+  logiMix 2022/08/21
+  logiMix 2022/08/28
+  logiMix 2022/08/35
+  logiMix 2022/08/42
+  logiMix 2022/08/49
+  logiMix 2022/08/57
+  logiMix 2022/09/14
+  logiMix 2022/09/21
+  logiMix 2022/09/28
+  logiMix 2022/09/35
+  logiMix 2022/09/42
+  logiMix 2022/09/49
+  logiMix 2022/09/57
+  logiMix 2022/10/14
+  logiMix 2022/10/21
+  logiMix 2022/10/28
+  logiMix 2022/10/35
+  logiMix 2022/10/42
+  logiMix 2022/10/49
+  logiMix 2022/10/57
+  logiMix 2022/11/14
+  logiMix 2022/11/21
+  logiMix 2022/11/28
+  logiMix 2022/11/35
+  logiMix 2022/11/42
+  logiMix 2022/11/49
+  logiMix 2022/11/57
+  logiMix 2022/12/14
+  logiMix 2022/12/21
+  logiMix 2022/12/28
+  logiMix 2022/12/35
+  logiMix 2022/12/42
+  logiMix 2022/12/49
+  logiMix 2022/12/57
+  logiMix 2023/01/14
+  logiMix 2023/01/21
+  logiMix 2023/01/28
+  logiMix 2023/01/35
+  logiMix 2023/01/42
+  logiMix 2023/01/49
+  logiMix 2023/01/57
+  logiMix 2023/10/14
+  logiMix 2023/10/21
+  logiMix 2023/10/28
+  logiMix 2023/10/35
+  logiMix 2023/10/42
+  logiMix 2023/10/49
+  logiMix 2023/10/57
+  logiMix 2023/11/14
+  logiMix 2023/11/21
+  logiMix 2023/11/28
+  logiMix 2023/11/35
+  logiMix 2023/11/42
+  logiMix 2023/11/49
+  logiMix 2023/11/57
+  logiMix 2024/01/14
+  logiMix 2024/01/21
+  logiMix 2024/01/28
+  logiMix 2024/01/35
+  logiMix 2024/01/42
+  logiMix 2024/01/49
+  logiMix 2024/01/57
+  logiMix 2024/02/14
+  logiMix 2024/02/21
+  logiMix 2024/02/28
+  logiMix 2024/02/35
+  logiMix 2024/02/42
+  logiMix 2024/02/49
+  logiMix 2024/02/57
+  logiMix 2024/03/14
+  logiMix 2024/03/21
+  logiMix 2024/03/28
+  logiMix 2024/03/35
+  logiMix 2024/03/42
+  logiMix 2024/03/49
+  logiMix 2024/03/57
+  logiMix 2024/04/14
+  logiMix 2024/04/21
+  logiMix 2024/04/28
+  logiMix 2024/04/35
+  logiMix 2024/04/42
+  logiMix 2024/04/49
+  logiMix 2024/04/57
+  logiMix 2024/05/14
+  logiMix 2024/05/21
+  logiMix 2024/05/28
+  logiMix 2024/05/35
+  logiMix 2024/05/42
+  logiMix 2024/05/49
+  logiMix 2024/05/57
+  logiMix 2024/06/14
+  logiMix 2024/06/21
+  logiMix 2024/06/28
+  logiMix 2024/06/35
+  logiMix 2024/06/42
+  logiMix 2024/06/49
+  logiMix 2024/06/57
+  logiMix 2024/07/14
+  logiMix 2024/07/21
+  logiMix 2024/07/28
+  logiMix 2024/07/35
+  logiMix 2024/07/42
+  logiMix 2024/07/49
+  logiMix 2024/07/57
+  logiMix 2024/08/14
+  logiMix 2024/08/21
+  logiMix 2024/08/28
+  logiMix 2024/08/35
+  logiMix 2024/08/42
+  logiMix 2024/08/49
+  logiMix 2024/08/57
+  logiMix 2025/01/14
+  logiMix 2025/01/21
+  logiMix 2025/01/28
+  logiMix 2025/01/35
+  logiMix 2025/01/42
+  logiMix 2025/01/49
+  logiMix 2025/01/57
+  logiMix 2025/03/14
+  logiMix 2025/03/21
+  logiMix 2025/03/28
+  logiMix 2025/03/35
+  logiMix 2025/03/42
+  logiMix 2025/03/49
+  logiMix 2025/03/57
+  logiMix 2025/04/14
+  logiMix 2025/04/21
+  logiMix 2025/04/28
+  logiMix 2025/04/35
+  logiMix 2025/04/42
+  logiMix 2025/04/49
+  logiMix 2025/04/57
+  logiMix 2025/05/14
+  logiMix 2025/05/21
+  logiMix 2025/05/28
+  logiMix 2025/05/35
+  logiMix 2025/05/42
+  logiMix 2025/05/49
+  logiMix 2025/05/57
+  logiMix 2025/06/14
+  logiMix 2025/06/21
+  logiMix 2025/06/28
+  logiMix 2025/06/35
+  logiMix 2025/06/42
+  logiMix 2025/06/49
+  logiMix 2025/06/57
+  logiMix 2025/07/14
+  logiMix 2025/07/21
+  logiMix 2025/07/28
+  logiMix 2025/07/35
+  logiMix 2025/07/42
+  logiMix 2025/07/49
+  logiMix 2025/07/57
+  logiMix 2025/08/14
+  logiMix 2025/08/21
+  logiMix 2025/08/28
+  logiMix 2025/08/35
+  logiMix 2025/08/42
+  logiMix 2025/08/49
+  logiMix 2025/08/57
+  logiMix 2025/09/14
+  logiMix 2025/09/21
+  logiMix 2025/09/28
+  logiMix 2025/09/35
+  logiMix 2025/09/42
+  logiMix 2025/09/49
+  logiMix 2025/09/57
+  logiMix 2025/10/14
+  logiMix 2025/10/21
+  logiMix 2025/10/28
+  logiMix 2025/10/35
+  logiMix 2025/10/42
+  logiMix 2025/10/49
+  logiMix 2025/10/57
+  logiMix 2025/11/14
+  logiMix 2025/11/21
+  logiMix 2025/11/28
+  logiMix 2025/11/35
+  logiMix 2025/11/42
+  logiMix 2025/11/49
+  logiMix 2025/11/57
+  logiMix 2025/12/14
+  logiMix 2025/12/21
+  logiMix 2025/12/28
+  logiMix 2025/12/35
+  logiMix 2025/12/42
+  logiMix 2025/12/49
+  logiMix 2025/12/57
+  logiMix 2026/01/14
+  logiMix 2026/01/21
+  logiMix 2026/01/28
+  logiMix 2026/01/35
+  logiMix 2026/01/42
+  logiMix 2026/01/49
+  logiMix 2026/01/57
+  logiMix 2026/02/14
+  logiMix 2026/02/21
+  logiMix 2026/02/28
+  logiMix 2026/02/35
+  logiMix 2026/02/42
+  logiMix 2026/02/49
+  logiMix 2026/02/57
+  logiMix 2026/03/14
+  logiMix 2026/03/21
+  logiMix 2026/03/28
+  logiMix 2026/03/35
+  logiMix 2026/03/42
+  logiMix 2026/03/49
+  logiMix 2026/03/57
+  logiMix 2026/04/14
+  logiMix 2026/04/21
+  logiMix 2026/04/28
+  logiMix 2026/04/35
+  logiMix 2026/04/42
+  logiMix 2026/04/49
+  logiMix 2026/04/57
+  logiMix 2026/05/14
+  logiMix 2026/05/21
+  logiMix 2026/05/28
+  logiMix 2026/05/35
+  logiMix 2026/05/42
+  logiMix 2026/05/49
+  logiMix 2026/05/57
+  logiMix 2026/06/14
+  logiMix 2026/06/21
+  logiMix 2026/06/28
+  logiMix 2026/06/35
+  logiMix 2026/06/42
+  logiMix 2026/06/49
+  logiMix 2026/06/57
+  logiMix 2026/08/14
+  logiMix 2026/08/21
+  logiMix 2026/08/28
+  logiMix 2026/08/35
+  logiMix 2026/08/42
+  logiMix 2026/08/49
+  logiMix 2026/08/57
+  logiMix 2026/09/14
+  logiMix 2026/09/21
+  logiMix 2026/09/28
+  logiMix 2026/09/35
+  logiMix 2026/09/42
+  logiMix 2026/09/49
+  logiMix 2026/09/57
+  logiMix 2026/10/14
+  logiMix 2026/10/21
+  logiMix 2026/10/28
+  logiMix 2026/10/35
+  logiMix 2026/10/42
+  logiMix 2026/10/49
+  logiMix 2026/10/57
+  logiMix 2026/11/14
+  logiMix 2026/11/21
+  logiMix 2026/11/28
+  logiMix 2026/11/35
+  logiMix 2026/11/42
+  logiMix 2026/11/49
+  logiMix 2026/11/57
+  logiMix 2026/12/14
+  logiMix 2026/12/21
+  logiMix 2026/12/28
+  logiMix 2026/12/35
+  logiMix 2026/12/42
+  logiMix 2026/12/49
+  logiMix 2026/12/57
+
+ONLY IN THE DETECTED TABLE (missing in the manual table): 0

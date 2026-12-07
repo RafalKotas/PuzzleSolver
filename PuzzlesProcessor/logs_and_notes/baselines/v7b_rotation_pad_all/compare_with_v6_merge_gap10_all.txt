@@ -1,0 +1,43 @@
+Manual : logs_and_notes\nonogram_manual_features.csv
+Before : logs_and_notes\baselines\v6_merge_gap10_all\nonogram_features_detected.csv
+After  : logs_and_notes\baselines\v7b_rotation_pad_all\nonogram_features_detected.csv
+Compared puzzles (in all three): 1095
+
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        51 (  4.7%)     39 (  3.6%)      13       1   better, but check broken
+difficulty       1 (  0.1%)      1 (  0.1%)       0       0   same
+height          12 (  1.1%)     13 (  1.2%)       0       1   WORSE
+width           16 (  1.5%)     16 (  1.5%)       0       0   same
+
+=== FILENAME: BROKEN (right before, wrong now) – 1
+  logiMix 2025/10/57         manual o14302  before o14302  after oo11117
+=== FILENAME: FIXED – 13
+  logi 2024/01/25            manual o11979  before o119189  after o11979
+  logi 2025/10/18_19         manual o13258  before o1342758  after o13258
+  logi 2025/10/3_1           manual o12346  before o24316  after o12346
+  logi 2025/10/3_2           manual o13531  before o499491  after o13531
+  logi 2025/12/18_19         manual o14307  before o44207  after o14307
+  logi 2025/03/24            manual o13657  before o3657  after o13657
+  logi 2025/06/3_2           manual o11818  before o1818  after o11818
+  logi 2025/07/3_2           manual o08965  before o0904648  after o08965
+  logi 2025/08/7             manual o10925  before o094245  after o10925
+  logi 2025/09/15            manual o13507  before o3507  after o13507
+  logiMix 2025/06/42         manual o13084  before o3084  after o13084
+  logiMix 2025/08/28         manual o13069  before o108o  after o13069
+  logiMix 2025/08/57         manual o12814  before o2814  after o12814
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 0
+  (none)
+
+=== HEIGHT: BROKEN (right before, wrong now) – 1
+  logi 2025/04/13            manual 30  before 30  after 25
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
