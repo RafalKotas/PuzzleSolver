@@ -1,0 +1,205 @@
+"""
+Gallery of nonograms whose filename (puzzle ID, e.g. 'o11539') was read wrong.
+
+Compares the manual table with the detected values (like compare_features.py) and
+writes review/filename.html with two groups (buttons at the top):
+  - wrong length      – a different number of characters (a wrong piece of the image
+                        was read, characters merged / split, dust read as a character…),
+                        sub-groups by "manual length → detected length",
+  - wrong characters  – same length, some characters differ.
+
+Each card shows the ID area as the pipeline sees it (read_characters):
+    box + recognized character above it,
+        green = same as the manual character at that position,
+        red   = different (or no manual character at that position),
+    grey thin boxes = components dropped as dust (< 20 px),
+the manual and detected filename with differing characters marked, and the whole scan.
+
+Uses review/cache.json and review/crops/*_id.png from review_gallery (run it first).
+Writes only into review/filename/ and review/filename.html.
+
+Usage (from the project root):
+    python -m tools.nonogram.filename_gallery --manual logs_and_notes/nonogram_manual_features.csv
+    python -m tools.nonogram.filename_gallery --manual ... --detected logs_and_notes/baselines/<name>/nonogram_features_detected.csv
+"""
+
+import argparse
+import html
+import json
+import os
+from collections import Counter
+
+import cv2
+import numpy as np
+
+from processors.common.components import find_components
+from processors.nonogram.logi.ocr_filename import read_characters
+from tools.nonogram.compare_features import key, norm_text, read_table
+
+SCALE = 3          # ID crops are small – show them enlarged
+PAD_TOP = 34       # room for the labels above the boxes (after scaling)
+DUST = 20          # same as min_size in find_character_boxes
+
+
+def annotate_id(crop_path, out_path, manual):
+    """
+        Draws the characters read by the pipeline on the ID crop.
+        Returns the list of recognized characters (None if the crop is missing).
+    """
+    paper = cv2.imread(crop_path, cv2.IMREAD_GRAYSCALE)
+    if paper is None:
+        return None
+    binary = 255 - paper                                   # crops: black ink on white
+    chars = read_characters(binary)
+
+    big = cv2.resize(paper, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_NEAREST)
+    vis = cv2.cvtColor(big, cv2.COLOR_GRAY2BGR)
+    vis = cv2.copyMakeBorder(vis, PAD_TOP, 4, 4, 4, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    off = np.array([4, PAD_TOP])
+
+    def rect(x0, y0, x1, y1, color, thickness):
+        p0 = tuple(int(v) for v in np.array([x0, y0]) * SCALE + off)
+        p1 = tuple(int(v) for v in np.array([x1 + 1, y1 + 1]) * SCALE + off - 1)
+        cv2.rectangle(vis, p0, p1, color, thickness)
+        return p0
+
+    components, _ = find_components(binary)
+    for c in components:
+        if c.area < DUST:
+            rect(c.x, c.y, c.x_max, c.y_max, (170, 170, 170), 1)
+
+    for i, (box, char) in enumerate(chars):
+        ok = i < len(manual) and manual[i] == char
+        color = (0, 160, 0) if ok else (0, 0, 230)
+        x, _ = rect(*box, color, 2)
+        cv2.putText(vis, char or "?", (x, PAD_TOP - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    cv2.imwrite(out_path, vis)
+    return [c for _, c in chars]
+
+
+def marked(text, other):
+    """HTML of `text` with characters different from `other` (same position) marked."""
+    out = []
+    for i, ch in enumerate(text):
+        same = i < len(other) and other[i] == ch
+        out.append(html.escape(ch) if same else f"<span class='bad'>{html.escape(ch)}</span>")
+    return "".join(out)
+
+
+CSS = """
+body{font-family:system-ui,sans-serif;margin:0;background:#1d1f22;color:#ddd}
+header{position:sticky;top:0;z-index:5;background:#2a2d31;padding:10px 18px;border-bottom:1px solid #444}
+header h1{font-size:17px;margin:0 0 6px}
+.f button{background:#3a3e44;color:#ddd;border:1px solid #555;border-radius:4px;padding:3px 9px;margin:2px;cursor:pointer;font-size:13px}
+.f button.on{background:#5b7cfa;border-color:#5b7cfa;color:#fff}
+.f .lbl{font-size:12px;color:#999;margin-right:4px}
+.info{font-size:13px;color:#aaa;margin-top:4px}
+main{padding:12px 18px 40px;display:flex;flex-wrap:wrap;gap:14px}
+.card{background:#2a2d31;border:1px solid #3c4046;border-radius:6px;padding:10px;width:560px}
+.card h3{margin:0 0 6px;font-size:15px;color:#fff}
+.names{font-family:ui-monospace,monospace;font-size:16px;margin:4px 0 8px;line-height:1.5}
+.names .k{display:inline-block;width:80px;color:#999;font-family:system-ui,sans-serif;font-size:13px}
+.bad{color:#ff7b7b;font-weight:700;text-decoration:underline}
+.tag{font-size:12px;color:#ffd38a}
+.idimg{background:#fff;border-radius:4px;padding:4px;text-align:center;overflow-x:auto}
+.idimg img{max-width:100%}
+.err{font-size:12px;color:#f6b3b3}
+.thumb img{width:100%;max-height:340px;object-fit:contain;margin-top:6px;border-radius:3px;background:#fff}
+.hidden{display:none}
+"""
+
+JS = """
+let group='ALL', sub='ALL';
+function apply(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('hidden',
+  (group!=='ALL'&&c.dataset.group!==group)||(sub!=='ALL'&&c.dataset.sub!==sub)));
+ document.querySelectorAll('.f button').forEach(b=>b.classList.toggle('on',
+  (b.dataset.g!==undefined&&b.dataset.g===group)||(b.dataset.s!==undefined&&b.dataset.s===sub)));}
+function pickG(g){group=g;sub='ALL';apply();}
+function pickS(s){sub=s;apply();}
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--manual", required=True)
+    parser.add_argument("--detected", default=os.path.join("review", "nonogram_features_detected.csv"))
+    parser.add_argument("--review", default="review", help="folder written by review_gallery")
+    args = parser.parse_args()
+
+    with open(os.path.join(args.review, "cache.json"), encoding="utf-8") as f:
+        cache = json.load(f)
+    manual = {key(r["source"], r["year"], r["month"], r["puzzle_no"]): r
+              for r in read_table(args.manual, ",") if r.get("source")}
+    detected = {key(r["source"], r["year"], r["month"], r["puzzle_no"]): r
+                for r in read_table(args.detected, ",") if r.get("source")}
+
+    wrong = []
+    for k in sorted(set(manual) & set(detected)):
+        mv, dv = norm_text(manual[k]["filename"]) or "", norm_text(detected[k].get("filename")) or ""
+        if mv != dv:
+            wrong.append((k, mv, dv))
+
+    cards, groups, subs = [], Counter(), Counter()
+    for i, (k, mv, dv) in enumerate(wrong, start=1):
+        source, year, month, no = k
+        d = detected[k]
+        entry = cache.get(d.get("path", ""), {})
+        if len(mv) != len(dv):
+            group, sub = "wrong length", f"{len(mv)} → {len(dv)}"
+        else:
+            group, sub = "wrong characters", f"{sum(a != b for a, b in zip(mv, dv))} char(s)"
+        groups[group] += 1
+        subs[sub] += 1
+        tag = f"{source}_{year}_{month}_{no}"
+
+        id_html, now_note = "<div class='err'>(no ID area – detection failed)</div>", ""
+        if entry.get("id"):
+            out_rel = f"filename/{tag}.png"
+            now = annotate_id(os.path.join(args.review, entry["id"]), os.path.join(args.review, out_rel), mv)
+            if now is not None:
+                id_html = f"<div class='idimg'><img loading='lazy' src='{out_rel}'></div>"
+                if "".join(now) != dv:   # current code reads it differently than the CSV
+                    now_note = (f"<div class='tag'>current code reads: {html.escape(''.join(now))} "
+                                f"(the CSV is from an older run)</div>")
+        err = f"<div class='err'>{html.escape(entry['error'])}</div>" if entry.get("error") else ""
+        thumb = ""
+        if entry.get("thumb"):
+            original = os.path.relpath(d["path"], args.review).replace("\\", "/")
+            thumb = (f"<a class='thumb' href='{html.escape(original)}' target='_blank'>"
+                     f"<img loading='lazy' src='{entry['thumb']}'></a>")
+        cards.append(
+            f"<div class='card' data-group='{group}' data-sub='{html.escape(sub)}'>"
+            f"<h3>{source} {year}/{int(month):02d} · no. {html.escape(no)}</h3>"
+            f"<div class='tag'>{group} · {html.escape(sub)}</div>"
+            f"<div class='names'><span class='k'>manual</span>{html.escape(mv)}<br>"
+            f"<span class='k'>detected</span>{marked(dv, mv) or '–'}</div>"
+            f"{now_note}{id_html}{err}{thumb}</div>")
+        print(f"\r[{i}/{len(wrong)}]", end="", flush=True)
+    print()
+
+    g_buttons = [f"<button data-g='ALL' class='on' onclick=\"pickG('ALL')\">all ({len(wrong)})</button>"]
+    g_buttons += [f"<button data-g='{g}' onclick=\"pickG('{g}')\">{g} ({n})</button>"
+                  for g, n in sorted(groups.items())]
+    s_buttons = [f"<button data-s='{html.escape(s)}' onclick=\"pickS('{html.escape(s)}')\">{html.escape(s)} ({n})</button>"
+                 for s, n in sorted(subs.items())]
+    page = (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Wrong filename</title>"
+            f"<style>{CSS}</style><script>{JS}</script></head><body><header>"
+            f"<h1>Wrong filename – {len(wrong)} nonograms</h1>"
+            f"<div class='f'><span class='lbl'>group:</span>{''.join(g_buttons)}</div>"
+            f"<div class='f'><span class='lbl'>detail:</span>{''.join(s_buttons)}</div>"
+            f"<div class='info'>Box + character above = what the pipeline read (green = same as manual at that "
+            f"position, red = different); grey thin boxes = dust (&lt; {DUST} px, ignored). "
+            f"Detail: wrong length = manual length → detected length; wrong characters = how many differ.</div>"
+            f"</header><main>{''.join(cards)}</main></body></html>")
+    out = os.path.join(args.review, "filename.html")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(page)
+    print("groups:", ", ".join(f"{g}: {n}" for g, n in groups.most_common()))
+    print("details:", ", ".join(f"{s}: {n}" for s, n in subs.most_common()))
+    print("Saved:", out)
+
+
+if __name__ == "__main__":
+    main()

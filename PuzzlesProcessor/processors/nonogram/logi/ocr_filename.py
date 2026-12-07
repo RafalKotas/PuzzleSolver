@@ -32,8 +32,18 @@ def read_filename(id_img, images=None):
         images – optional DebugImages; saves fileNameChars/char_N.png.
         Returns e.g. 'o11539' ('' if no characters were found).
     """
+    return "".join(char for _, char in read_characters(id_img, images))
+
+
+def read_characters(id_img, images=None):
+    """
+        Steps 1–3 for every character.
+        Returns a list of (box, character), box = [x_min, y_min, x_max, y_max]
+        in id_img coordinates (inclusive), left → right.
+    """
     # 1–2. Characters, scaled to a common size
-    chars = normalize_characters(extract_characters(id_img))
+    boxes = find_character_boxes(id_img)
+    chars = normalize_characters([crop_box(id_img, b) for b in boxes])
 
     if images is not None:
         for idx, char_img in enumerate(chars, start=1):
@@ -48,18 +58,49 @@ def read_filename(id_img, images=None):
     if recognized:
         recognized[0] = "o"
 
-    return "".join(recognized)
+    return list(zip(boxes, recognized))
 
 
-def extract_characters(id_img, min_size=20):
+def crop_box(img, box):
+    x0, y0, x1, y1 = box
+    return img[y0:y1 + 1, x0:x1 + 1]
+
+
+def find_character_boxes(id_img, min_size=20, min_overlap=0.5):
     """
         Step 1. Connected components with at least min_size pixels
         (smaller ones are dust / noise), sorted left → right.
-        Returns a list of character images cropped to their bounding boxes.
+
+        Pieces of one character are merged: characters in the ID stand side by side
+        and never overlap horizontally, so components whose X ranges overlap
+        (by at least min_overlap of the narrower one) belong to the same character
+        – e.g. a '2' whose top-left tip is cut off by a break in the print.
+
+        Returns a list of boxes [x_min, y_min, x_max, y_max] (inclusive), left → right.
     """
     components, _ = find_components(id_img)
-    chars = sorted((c for c in components if c.area >= min_size), key=lambda c: c.x)
-    return [id_img[c.y:c.y_max + 1, c.x:c.x_max + 1] for c in chars]
+    boxes = sorted(
+        ([c.x, c.y, c.x_max, c.y_max] for c in components if c.area >= min_size),
+        key=lambda b: b[0],
+    )
+
+    merged = []
+    for box in boxes:
+        if merged:
+            last = merged[-1]
+            overlap = min(last[2], box[2]) - max(last[0], box[0]) + 1
+            narrower = min(last[2] - last[0], box[2] - box[0]) + 1
+            if overlap >= min_overlap * narrower:
+                last[0], last[1] = min(last[0], box[0]), min(last[1], box[1])
+                last[2], last[3] = max(last[2], box[2]), max(last[3], box[3])
+                continue
+        merged.append(list(box))
+    return merged
+
+
+def extract_characters(id_img, min_size=20, min_overlap=0.5):
+    """Character images cropped to their boxes (see find_character_boxes), left → right."""
+    return [crop_box(id_img, b) for b in find_character_boxes(id_img, min_size, min_overlap)]
 
 
 def normalize_characters(chars):

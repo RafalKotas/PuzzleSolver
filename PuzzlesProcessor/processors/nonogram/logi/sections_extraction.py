@@ -197,6 +197,64 @@ def extract_columns_area(bin_full, left_then_high, high_then_left, rightmost_poi
     return crop(bin_full, columns_box(left_then_high, high_then_left, rightmost_point))
 
 
-def extract_id_area(bin_full, grid_comp):
+# The ID box found by id_box can miss the top (or bottom) of the characters: pixels at
+# or above the grid's bottom edge in their column are not searched, so a character
+# printed close to the grid loses its top. The characters are grown back by up to
+# ID_GROW px up and down (see grow_id_area).
+ID_GROW = 15
+
+
+def extract_id_area(bin_full, grid_comp, grow=ID_GROW):
     box = id_box(bin_full, grid_comp)
-    return None if box is None else crop(bin_full, box)
+    if box is None:
+        return None
+    return grow_id_area(bin_full, box, grow) if grow else crop(bin_full, box)
+
+
+def grow_id_area(bin_full, box, grow=ID_GROW, line_ratio=2.0):
+    """
+        ID area = the id_box extended by `grow` px up and down, keeping only ink that is
+        connected to the characters found in the original box:
+
+            ┌───────────────┐  <- y_min − grow
+            │  (grid line)  │     rows of the grid line are removed first
+            ├───────────────┤  <- id_box y_min
+            │  o 1 0 9 2 5  │     original box – the characters (seeds)
+            ├───────────────┤  <- id_box y_max
+            │               │
+            └───────────────┘  <- y_max + grow
+
+        1. Rows of the upper extension with a horizontal ink run longer than
+           line_ratio × character height (or 80% of the area width) are the grid's
+           bottom line – removed
+           (with one row around them, the ragged edge of the line).
+        2. Connected components of what is left; only components that reach into the
+           original box are kept – the missing tops / bottoms of the characters.
+           Anything else (page dust, rests of lines) is removed.
+        The x range stays the same as in id_box.
+        Returns a new array (bin_full is not changed).
+    """
+    h = bin_full.shape[0]
+    x0, y0, x1, y1 = box
+    top, bottom = max(0, y0 - grow), min(h, y1 + grow)
+    area = bin_full[top:bottom, x0:x1].copy()
+    core_from, core_to = y0 - top, y1 - top                 # original box rows in `area`
+
+    # 1. Grid line rows in the upper extension
+    min_run = min(line_ratio * (y1 - y0), 0.8 * (x1 - x0))
+    line_rows = [r for r in range(core_from) if longest_run(area[r]) >= min_run]
+    for r in line_rows:
+        area[max(0, r - 1):min(core_from, r + 2)] = 0
+
+    # 2. Keep only what is connected to the original characters
+    _, labels = cv2.connectedComponents(area, connectivity=8)
+    keep = np.unique(labels[core_from:core_to][area[core_from:core_to] > 0])
+    area[~np.isin(labels, keep)] = 0
+    return area
+
+
+def longest_run(row):
+    """Length of the longest continuous run of ink (255) in a 1-D array."""
+    padded = np.concatenate(([0], (row > 0).astype(np.int8), [0]))
+    edges = np.flatnonzero(np.diff(padded))
+    return int((edges[1::2] - edges[::2]).max()) if len(edges) else 0
