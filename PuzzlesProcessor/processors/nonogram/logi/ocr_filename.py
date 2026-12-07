@@ -49,7 +49,9 @@ EIGHT_BAND = (0.35, 0.65)     # 2 holes: middle band; 1 ink piece = waist of 8, 
 EIGHT_MAX_WAIST = 0.82        # ... and the 8 is pinched there: narrowest outer width / width
                               # (8: 0.62–0.72, 0 – also a 0 crossed by a line: 0.93–0.97)
 DIGITS = "0123456789"
-NO_HOLE_DIGITS = "12357"      # template candidates for a character without holes
+ONE_MAX_WIDTH = 20            # a character without holes narrower than this (px) is 1
+                              # (1: 16–17 px wide, other digits 28–30 px)
+NO_HOLE_DIGITS = "2357"       # template candidates for a wider character without holes
 
 
 def read_filename(id_img, images=None):
@@ -78,8 +80,9 @@ def explain_characters(id_img, images=None):
 
         The 1st character is always 'o'. The others are digits:
           a) recognized by their holes when possible (classify_by_holes),
-          b) otherwise by template matching, only against digits – and against
-             1, 2, 3, 5, 7 only when the character has no hole.
+          b) a character without holes narrower than ONE_MAX_WIDTH px is 1,
+        c) otherwise by template matching, only against digits – and against
+             2, 3, 5, 7 only when the character has no hole.
     """
     # 1–2. Characters, scaled to a common size
     boxes = find_character_boxes(id_img)
@@ -101,6 +104,10 @@ def explain_characters(id_img, images=None):
         digit, reason, holes = classify_by_holes(crop)
         if digit is not None:
             result.append((box, digit, f"rule: {reason}"))
+            continue
+        width = box[2] - box[0] + 1
+        if holes == 0 and width < ONE_MAX_WIDTH:
+            result.append((box, "1", f"rule: no hole, {width} px wide"))
             continue
         allowed = NO_HOLE_DIGITS if holes == 0 else DIGITS
         candidates = [(c, t) for c, t in templates if c in allowed] or templates
