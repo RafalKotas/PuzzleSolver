@@ -35,11 +35,16 @@ MAX_BOTTOM_DROP = 10
 
 # Digits recognized by their holes (enclosed background areas) before template matching.
 # Measured on the templates (filename_chars):
-#   0: 1 hole, 76% of the height    4: 1 hole, 36% high, 38% ink in the hole's box (triangle)
+#   0: 1 hole, 76% of the height    4: 1 hole, 36% high, a stem through the whole height,
+#                                      nothing in the bottom-left corner
 #   6: 1 hole, low (centre at 67%)  9: 1 hole, high (centre at 32%)    8: 2 holes
 HOLE_MIN_AREA = 15            # smaller enclosed areas are print noise
 ZERO_MIN_HOLE_HEIGHT = 0.55   # 1 hole at least this tall (of the character) -> 0
-FOUR_MIN_HOLE_INK = 0.30      # 1 smaller hole whose box is at least this much ink -> 4
+FOUR_MIN_LINE = 0.95          # 1 smaller hole + a straight ink line through ≥ 95% of the
+                              # height (the stem) or of the width (the crossbar) -> 4 ...
+FOUR_CORNER = (0.80, 0.45)    # ... and the bottom-left corner (below 80% of the height, left
+FOUR_MAX_CORNER_INK = 0.10    # 45% of the width) is empty: 4 has 0% ink there, 6 / 9 / 0
+                              # 27–93% (thick 6 and 9 also have 95% lines, but not this)
 EIGHT_BAND = (0.35, 0.65)     # 2 holes: middle band; 1 ink piece = waist of 8, 2 pieces = 0
 EIGHT_MAX_WAIST = 0.82        # ... and the 8 is pinched there: narrowest outer width / width
                               # (8: 0.62–0.72, 0 – also a 0 crossed by a line: 0.93–0.97)
@@ -124,6 +129,22 @@ def find_holes(char_img, min_area=HOLE_MIN_AREA):
     return holes
 
 
+def longest_line(char_img, axis):
+    """
+        Longest continuous ink run in any column (axis=0, as a share of the height)
+        or in any row (axis=1, as a share of the width).
+    """
+    ink = (char_img > 0).astype(np.int8)
+    lines = ink.T if axis == 0 else ink                       # one line = one column / row
+    best = 0
+    for line in lines:
+        padded = np.concatenate(([0], line, [0]))
+        edges = np.flatnonzero(np.diff(padded))
+        if len(edges):
+            best = max(best, int((edges[1::2] - edges[::2]).max()))
+    return best / (char_img.shape[0] if axis == 0 else char_img.shape[1])
+
+
 def narrowest_width(band):
     """Smallest outer width (first to last ink pixel) over the rows of `band` that have ink."""
     widths = [xs[-1] - xs[0] + 1 for xs in (np.flatnonzero(row) for row in band) if len(xs)]
@@ -138,7 +159,9 @@ def classify_by_holes(char_img):
                       (narrowest outer width < EIGHT_MAX_WAIST of the width);
                       otherwise 0 (e.g. a 0 crossed by a scratch – joined, but not pinched),
           1 hole   -> tall hole (>= ZERO_MIN_HOLE_HEIGHT) = 0,
-                      hole box with >= FOUR_MIN_HOLE_INK ink (triangle) = 4,
+                      a continuous ink line through >= FOUR_MIN_LINE of the height
+                      (the stem) or of the width (the crossbar) and an empty bottom-left
+                      corner (<= FOUR_MAX_CORNER_INK ink) = 4,
                       otherwise 9 if the hole is in the upper half, else 6.
         Returns (digit or None, reason, number of holes).
     """
@@ -157,8 +180,11 @@ def classify_by_holes(char_img):
         height = hole["h"] / h
         if height >= ZERO_MIN_HOLE_HEIGHT:
             return "0", f"1 hole {height:.0%} high", 1
-        if hole["ink"] >= FOUR_MIN_HOLE_INK:
-            return "4", f"1 hole, {hole['ink']:.0%} ink in its box", 1
+        stem, bar = longest_line(char_img, axis=0), longest_line(char_img, axis=1)
+        hh, ww = char_img.shape
+        corner = float((char_img[int(FOUR_CORNER[0] * hh):, :int(FOUR_CORNER[1] * ww)] > 0).mean())
+        if (stem >= FOUR_MIN_LINE or bar >= FOUR_MIN_LINE) and corner <= FOUR_MAX_CORNER_INK:
+            return "4", f"1 hole, stem {stem:.0%} / bar {bar:.0%}, corner {corner:.0%}", 1
         if hole["cy"] < 0.5:
             return "9", f"1 hole up ({hole['cy']:.0%})", 1
         return "6", f"1 hole down ({hole['cy']:.0%})", 1
