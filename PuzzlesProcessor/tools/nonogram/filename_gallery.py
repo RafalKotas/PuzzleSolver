@@ -14,7 +14,9 @@ Each card shows the ID area as the pipeline sees it (read_characters):
         red   = different (or no manual character at that position),
     blue pixels = added to the characters by grow_id_area (up to 15 px up / down),
     grey thin boxes = components dropped as dust (< 20 px),
-    below each box: how it was decided (rule = holes / width, tmpl = templates, o = by height;
+    below each box: its size in real px (width x height) and – for touching characters –
+    how many characters it holds by its width (x2, x3; "?" = estimated) – such a box gets blue
+    vertical lines every width / count px (where it would be split), how it was decided (rule = holes / width, tmpl = templates, o = by height;
     "+o" = the "o" was not found and was added in front) and the
     two best templates (all digits) with their MSE in % (lower = more similar),
     under the image: the reason of every decision (e.g. "rule: 1 hole 76% high"),
@@ -41,12 +43,13 @@ import numpy as np
 from processors.common.components import find_components
 from processors.common.ocr_board_common import compute_mse
 from processors.nonogram.logi.ocr_filename import (TEMPLATES_DIR, crop_box, find_character_boxes,
-                                                   explain_characters, load_templates, normalize_characters)
+                                                   count_characters, explain_characters, load_templates,
+                                                   normalize_characters)
 from tools.nonogram.compare_features import key, norm_text, read_table
 
 SCALE = 3          # ID crops are small – show them enlarged
 PAD_TOP = 34       # room for the labels above the boxes (after scaling)
-PAD_BOTTOM = 66    # room for the method + two best template scores below the boxes
+PAD_BOTTOM = 86    # room for the size, the method and the two best template scores
 DUST = 20          # same as min_size in find_character_boxes
 
 
@@ -111,13 +114,32 @@ def annotate_id(crop_path, out_path, manual, added_path=None):
         color = (0, 160, 0) if ok else (0, 0, 230)
         x, _ = rect(*box, color, 2)
         cv2.putText(vis, char or "?", (x, PAD_TOP - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
+        # size of the box in real px (width x height), before the 3x enlargement,
+        # and how many characters it holds by its width (x2, x3 = touching characters;
+        # "?" = width outside the ranges, count estimated)
+        count, how = count_characters(box)
+        if count > 1:
+            # where the box would be split: every width / count px a vertical line
+            # (gallery only for now – the pipeline still reads the box as one character)
+            bw = box[2] - box[0] + 1
+            for k in range(1, count):
+                cut = box[0] + k * bw / count                    # in real px
+                cx = int(round(cut * SCALE + off[0]))
+                y_top = int(box[1] * SCALE + off[1]) - 4
+                y_bot = int((box[3] + 1) * SCALE + off[1]) + 4
+                cv2.line(vis, (cx, y_top), (cx, y_bot), (230, 120, 0), 2)    # blue (BGR)
+        size = f"{box[2] - box[0] + 1}x{box[3] - box[1] + 1}"
+        if count > 1 or how == "estimated":
+            size += f" x{count}" + ("?" if how == "estimated" else "")
+        cv2.putText(vis, size, (x, h_vis - PAD_BOTTOM + 16),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
         # how it was decided: rule (holes / width) / templates / "o" by its height
         kind = "rule" if method.startswith("rule") else ("o" if method.startswith("o ") else "tmpl")
-        cv2.putText(vis, kind, (x, h_vis - PAD_BOTTOM + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
+        cv2.putText(vis, kind, (x, h_vis - PAD_BOTTOM + 36), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
                     (200, 80, 160) if kind == "rule" else (90, 90, 90), 1, cv2.LINE_AA)
         # the two best templates (all digits) with their MSE (%) – how close the second choice was
         for line, (ch, sc) in enumerate(scores[i] if i < len(scores) else []):
-            cv2.putText(vis, f"{ch} {sc:.1f}", (x, h_vis - PAD_BOTTOM + 36 + 18 * line),
+            cv2.putText(vis, f"{ch} {sc:.1f}", (x, h_vis - PAD_BOTTOM + 56 + 18 * line),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (90, 90, 90), 1, cv2.LINE_AA)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -242,7 +264,10 @@ def main():
             f"<div class='f'><span class='lbl'>detail:</span>{''.join(s_buttons)}</div>"
             f"<div class='info'>Box + character above = what the pipeline read (green = same as manual at that "
             f"position, red = different); blue pixels = added to the characters by grow_id_area; "
-            f"grey thin boxes = dust (&lt; {DUST} px, ignored); below each box: rule (holes) / tmpl (templates) "
+            f"grey thin boxes = dust (&lt; {DUST} px, ignored); below each box: size in real px (w×h) "
+            f"and x2 / x3 = touching characters by the width (? = width outside the ranges, estimated) – "
+            f"blue vertical lines = where such a box would be split (every width / count px), "
+            f"rule (holes / width) / tmpl (templates) / o (by height) "
             f"and the two best templates with MSE in % (lower = more similar). "
             f"Detail: wrong length = manual length → detected length; wrong characters = how many differ.</div>"
             f"</header><main>{''.join(cards)}</main></body></html>")

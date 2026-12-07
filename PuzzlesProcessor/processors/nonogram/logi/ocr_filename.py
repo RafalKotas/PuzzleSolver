@@ -51,6 +51,12 @@ EIGHT_MAX_WAIST = 0.82        # ... and the 8 is pinched there: narrowest outer 
 DIGITS = "0123456789"
 O_MAX_HEIGHT = 0.85           # the "o" is clearly lower than the digits: height below 85% of
                               # the median character height (o: 69–78%, digits: ~100%)
+# How many characters a box holds – touching digits are merged into one box.
+# Measured widths (px): 1 character 14–30 (1: 14–17, other digits 27–30),
+# 2 touching characters 59–62, 3 touching characters 93–94. Ranges inclusive.
+CHAR_COUNT_BY_WIDTH = [(14, 30, 1), (59, 62, 2), (93, 94, 3)]
+TYPICAL_CHAR_WIDTH = 29       # for widths outside the ranges: round(width / 29)
+
 ONE_MAX_WIDTH = 20            # a character without holes narrower than this (px) is 1
                               # (1: 16–17 px wide, other digits 28–30 px)
 NO_HOLE_DIGITS = "2357"       # template candidates for a wider character without holes
@@ -124,6 +130,19 @@ def explain_characters(id_img, images=None):
         candidates = [(c, t) for c, t in templates if c in allowed] or templates
         result.append((box, ocr_single_char(char_img, candidates), f"templates {allowed}"))
     return result
+
+
+def count_characters(box):
+    """
+        How many characters the box holds, from its width.
+        Returns (count, how): how = "range a–b" or "estimated" (width outside the ranges
+        of CHAR_COUNT_BY_WIDTH: round(width / TYPICAL_CHAR_WIDTH), at least 1).
+    """
+    width = box[2] - box[0] + 1
+    for low, high, count in CHAR_COUNT_BY_WIDTH:
+        if low <= width <= high:
+            return count, f"range {low}–{high}"
+    return max(1, int(round(width / TYPICAL_CHAR_WIDTH))), "estimated"
 
 
 def find_holes(char_img, min_area=HOLE_MIN_AREA):
@@ -226,6 +245,7 @@ def find_character_boxes(id_img, min_size=20, min_overlap=0.5, max_bottom_drop=M
 
         Boxes whose bottom lies more than max_bottom_drop px below the median bottom
         of all boxes are dropped (not on the baseline of the ID – junk).
+        Boxes of touching characters are split (split_touching).
 
         Returns a list of boxes [x_min, y_min, x_max, y_max] (inclusive), left → right.
     """
@@ -250,7 +270,32 @@ def find_character_boxes(id_img, min_size=20, min_overlap=0.5, max_bottom_drop=M
     if len(merged) >= 3 and max_bottom_drop is not None:
         baseline = float(np.median([b[3] for b in merged]))
         merged = [b for b in merged if b[3] <= baseline + max_bottom_drop]
-    return merged
+    return split_touching(id_img, merged)
+
+
+def split_touching(id_img, boxes):
+    """
+        Touching characters form one box (e.g. "778", "34"). A box holding N > 1 characters
+        (count_characters, by its width) is cut into N parts of equal width; every part
+        gets a tight box around its own ink (rows / columns without ink are dropped).
+    """
+    result = []
+    for box in boxes:
+        count, _ = count_characters(box)
+        if count <= 1:
+            result.append(box)
+            continue
+        x0, y0, x1, y1 = box
+        width = x1 - x0 + 1
+        for k in range(count):
+            px0 = x0 + int(round(k * width / count))
+            px1 = x0 + int(round((k + 1) * width / count)) - 1
+            part = id_img[y0:y1 + 1, px0:px1 + 1] > 0
+            rows, cols = np.flatnonzero(part.any(axis=1)), np.flatnonzero(part.any(axis=0))
+            if len(rows) == 0:
+                continue
+            result.append([px0 + int(cols[0]), y0 + int(rows[0]), px0 + int(cols[-1]), y0 + int(rows[-1])])
+    return result
 
 
 def extract_characters(id_img, min_size=20, min_overlap=0.5):
