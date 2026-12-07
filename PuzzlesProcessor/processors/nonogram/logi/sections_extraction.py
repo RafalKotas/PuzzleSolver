@@ -211,7 +211,7 @@ def extract_id_area(bin_full, grid_comp, grow=ID_GROW):
     return grow_id_area(bin_full, box, grow) if grow else crop(bin_full, box)
 
 
-def grow_id_area(bin_full, box, grow=ID_GROW, line_ratio=2.0):
+def grow_id_area(bin_full, box, grow=ID_GROW, line_ratio=2.0, return_added=False):
     """
         ID area = the id_box extended by `grow` px up and down, keeping only ink that is
         connected to the characters found in the original box:
@@ -232,7 +232,8 @@ def grow_id_area(bin_full, box, grow=ID_GROW, line_ratio=2.0):
            original box are kept – the missing tops / bottoms of the characters.
            Anything else (page dust, rests of lines) is removed.
         The x range stays the same as in id_box.
-        Returns a new array (bin_full is not changed).
+        Returns a new array (bin_full is not changed); with return_added=True also
+        a boolean mask of the pixels added by the growth (for the filename gallery).
     """
     h = bin_full.shape[0]
     x0, y0, x1, y1 = box
@@ -250,7 +251,11 @@ def grow_id_area(bin_full, box, grow=ID_GROW, line_ratio=2.0):
     _, labels = cv2.connectedComponents(area, connectivity=8)
     keep = np.unique(labels[core_from:core_to][area[core_from:core_to] > 0])
     area[~np.isin(labels, keep)] = 0
-    return area
+    if not return_added:
+        return area
+    original = np.zeros(area.shape, dtype=bool)
+    original[core_from:core_to] = bin_full[y0:y1, x0:x1] > 0
+    return area, (area > 0) & ~original
 
 
 def longest_run(row):

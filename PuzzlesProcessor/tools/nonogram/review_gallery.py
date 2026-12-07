@@ -55,7 +55,7 @@ from utils import list_all_puzzle_files
 DATA_ROOT = os.path.join("data", "nonogram")
 SOURCES = ("logi", "logiMix")
 OUT_DIR = "review"
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 
 
 # ---------------------------------------------------------------------------
@@ -98,10 +98,11 @@ def detect_one(path, tag, out_dir, thumb_width):
     from processors.nonogram.logi.ocr_misc import detect_difficulty_from_stars
     from processors.nonogram.logi.pipeline import extract_areas
     from processors.nonogram.logi.preprocessing import preprocess_image
+    from processors.nonogram.logi.sections_extraction import grow_id_area, id_box
 
     result = {"mtime": os.path.getmtime(path), "version": CACHE_VERSION,
               "difficulty": None, "filename": None, "height": None, "width": None,
-              "error": None, "thumb": None, "stars": None, "id": None}
+              "error": None, "thumb": None, "stars": None, "id": None, "id_added": None}
 
     img = cv2.imread(path)
     if img is None:
@@ -133,6 +134,14 @@ def detect_one(path, tag, out_dir, thumb_width):
             if isinstance(difficulty, float) and difficulty.is_integer():
                 difficulty = int(difficulty)               # 4.0 -> 4
             result["difficulty"] = difficulty
+
+            # Pixels added to the ID characters by grow_id_area – drawn blue in filename_gallery
+            box = id_box(bin_full, grid)
+            if box is not None and areas.get("id") is not None:
+                _, added = grow_id_area(bin_full, box, return_added=True)
+                rel = f"crops/{tag}_id_added.png"
+                cv2.imwrite(os.path.join(out_dir, rel), added.astype("uint8") * 255)
+                result["id_added"] = rel
             result["filename"] = read_filename(areas["id"], off) if areas["id"] is not None else None
             result["width"] = len(read_clue_sequences(areas["columns"], COLUMNS, off))
             result["height"] = len(read_clue_sequences(areas["rows"], ROWS, off))
@@ -165,7 +174,7 @@ def is_fresh(entry, path, out_dir):
     if entry.get("mtime") != os.path.getmtime(path):
         return False
     return all(entry.get(k) is None or os.path.exists(os.path.join(out_dir, entry[k]))
-               for k in ("thumb", "stars", "id"))
+               for k in ("thumb", "stars", "id", "id_added"))
 
 
 # ---------------------------------------------------------------------------

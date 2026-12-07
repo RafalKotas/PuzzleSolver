@@ -12,10 +12,12 @@ Each card shows the ID area as the pipeline sees it (read_characters):
     box + recognized character above it,
         green = same as the manual character at that position,
         red   = different (or no manual character at that position),
+    blue pixels = added to the characters by grow_id_area (up to 15 px up / down),
     grey thin boxes = components dropped as dust (< 20 px),
 the manual and detected filename with differing characters marked, and the whole scan.
 
-Uses review/cache.json and review/crops/*_id.png from review_gallery (run it first).
+Uses review/cache.json, review/crops/*_id.png and *_id_added.png from review_gallery
+(run it first).
 Writes only into review/filename/ and review/filename.html.
 
 Usage (from the project root):
@@ -41,7 +43,7 @@ PAD_TOP = 34       # room for the labels above the boxes (after scaling)
 DUST = 20          # same as min_size in find_character_boxes
 
 
-def annotate_id(crop_path, out_path, manual):
+def annotate_id(crop_path, out_path, manual, added_path=None):
     """
         Draws the characters read by the pipeline on the ID crop.
         Returns the list of recognized characters (None if the crop is missing).
@@ -52,8 +54,11 @@ def annotate_id(crop_path, out_path, manual):
     binary = 255 - paper                                   # crops: black ink on white
     chars = read_characters(binary)
 
-    big = cv2.resize(paper, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_NEAREST)
-    vis = cv2.cvtColor(big, cv2.COLOR_GRAY2BGR)
+    vis = cv2.cvtColor(paper, cv2.COLOR_GRAY2BGR)
+    added = cv2.imread(added_path, cv2.IMREAD_GRAYSCALE) if added_path else None
+    if added is not None and added.shape == paper.shape:
+        vis[added > 0] = (230, 120, 0)                     # pixels added by grow_id_area: blue
+    vis = cv2.resize(vis, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_NEAREST)
     vis = cv2.copyMakeBorder(vis, PAD_TOP, 4, 4, 4, cv2.BORDER_CONSTANT, value=(255, 255, 255))
     off = np.array([4, PAD_TOP])
 
@@ -157,7 +162,8 @@ def main():
         id_html, now_note = "<div class='err'>(no ID area – detection failed)</div>", ""
         if entry.get("id"):
             out_rel = f"filename/{tag}.png"
-            now = annotate_id(os.path.join(args.review, entry["id"]), os.path.join(args.review, out_rel), mv)
+            added = os.path.join(args.review, entry["id_added"]) if entry.get("id_added") else None
+            now = annotate_id(os.path.join(args.review, entry["id"]), os.path.join(args.review, out_rel), mv, added)
             if now is not None:
                 id_html = f"<div class='idimg'><img loading='lazy' src='{out_rel}'></div>"
                 if "".join(now) != dv:   # current code reads it differently than the CSV
@@ -190,7 +196,8 @@ def main():
             f"<div class='f'><span class='lbl'>group:</span>{''.join(g_buttons)}</div>"
             f"<div class='f'><span class='lbl'>detail:</span>{''.join(s_buttons)}</div>"
             f"<div class='info'>Box + character above = what the pipeline read (green = same as manual at that "
-            f"position, red = different); grey thin boxes = dust (&lt; {DUST} px, ignored). "
+            f"position, red = different); blue pixels = added to the characters by grow_id_area; "
+            f"grey thin boxes = dust (&lt; {DUST} px, ignored). "
             f"Detail: wrong length = manual length → detected length; wrong characters = how many differ.</div>"
             f"</header><main>{''.join(cards)}</main></body></html>")
     out = os.path.join(args.review, "filename.html")
