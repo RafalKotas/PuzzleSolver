@@ -7,8 +7,8 @@ feature        wrong before     wrong after   fixed  broken   verdict
 ------------------------------------------------------------------------
 filename        24 (  2.2%)     18 (  1.6%)       7       1   better, but check broken
 difficulty       1 (  0.1%)      1 (  0.1%)       0       0   same
-height          13 (  1.2%)     13 (  1.2%)       0       0   same
-width           16 (  1.5%)     16 (  1.5%)       0       0   same
+height           8 (  0.7%)      8 (  0.7%)       0       0   same
+width           10 (  0.9%)     10 (  0.9%)       0       0   same
 
 === FILENAME: BROKEN (right before, wrong now) – 1
   logi 2025/06/16            manual o14080  before o14080  after o140805

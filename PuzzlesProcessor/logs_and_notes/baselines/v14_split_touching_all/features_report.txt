@@ -7,8 +7,8 @@ SUMMARY
   filename wrong characters :    2  (0.18%)
   filename wrong (together) :   18  (1.64%)
   difficulty wrong          :    1  (0.09%)
-  height wrong              :   13  (1.19%)
-  width wrong               :   16  (1.46%)
+  height wrong              :    8  (0.73%)
+  width wrong               :   10  (0.91%)
   detection errors          :    0  (0.00%)  - their missing values are counted as wrong above
 
 ==============================================================================
@@ -43,38 +43,27 @@ logiMix 2025/09/28           manual o13528    detected o13520    6:8->0
 logiMix 2026/01/21           manual    2  detected      1
 
 ==============================================================================
-4. HEIGHT WRONG - 13 (1.19%)
+4. HEIGHT WRONG - 8 (0.73%)
 ==============================================================================
-logi 2023/10/7               manual   25  detected     30
 logi 2023/10/11              manual   30  detected     20
 logi 2023/11/18_19           manual   40  detected     42
 logi 2023/11/25              manual   45  detected     43
-logi 2024/02/6               manual   30  detected     35
-logi 2024/06/13              manual   30  detected     40
-logi 2025/03/30              manual   30  detected     40
 logi 2025/04/13              manual   30  detected     25
 logi 2025/09/7               manual   30  detected     25
-logi 2025/11/3_1             manual   20  detected     10
 logi 2025/11/23              manual   45  detected     25
 logi 2026/12/26              manual   45  detected     30
 logiMix 2026/01/21           manual   45  detected     42
 
 ==============================================================================
-5. WIDTH WRONG - 16 (1.46%)
+5. WIDTH WRONG - 10 (0.91%)
 ==============================================================================
-logi 2023/10/7               manual   30  detected     25
 logi 2023/11/4               manual   30  detected     20
-logi 2024/02/6               manual   35  detected     30
 logi 2024/02/30              manual   40  detected     41
 logi 2024/03/28              manual   45  detected     26
-logi 2024/06/13              manual   40  detected     30
 logi 2024/07/18_19           manual   60  detected     61
-logi 2025/03/30              manual   40  detected     30
 logi 2025/05/18_19           manual   60  detected     61
 logi 2025/07/30              manual   35  detected     34
-logi 2025/09/12              manual   40  detected     45
 logi 2025/10/18_19           manual   60  detected     25
-logi 2025/11/3_1             manual   20  detected     10
 logi 2026/06/18_19           manual   65  detected     66
 logi 2026/09/18_19           manual   60  detected     61
 logiMix 2022/06/57           manual   35  detected     36

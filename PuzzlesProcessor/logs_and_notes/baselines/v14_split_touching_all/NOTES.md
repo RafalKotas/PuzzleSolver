@@ -40,7 +40,7 @@ other characters of the ID wrong (common size = the largest box).
 - Filename is good enough for now. Next targets: width (16, 1.5%) and height (13, 1.2%).
 - The baseline was created before the commit ("UNCOMMITTED CHANGES" below).
 
-## Results (generated 2026-12-07, commit eee907ce, UNCOMMITTED CHANGES)
+## Results (generated 2026-12-08, commit eee907ce, UNCOMMITTED CHANGES)
 
 Selection: source=logi,logiMix
 
@@ -50,8 +50,8 @@ SUMMARY
   filename wrong characters :    2  (0.18%)
   filename wrong (together) :   18  (1.64%)
   difficulty wrong          :    1  (0.09%)
-  height wrong              :   13  (1.19%)
-  width wrong               :   16  (1.46%)
+  height wrong              :    8  (0.73%)
+  width wrong               :   10  (0.91%)
   detection errors          :    0  (0.00%)  - their missing values are counted as wrong above
 ```
 
@@ -62,6 +62,6 @@ feature        wrong before     wrong after   fixed  broken   verdict
 ------------------------------------------------------------------------
 filename        24 (  2.2%)     18 (  1.6%)       7       1   better, but check broken
 difficulty       1 (  0.1%)      1 (  0.1%)       0       0   same
-height          13 (  1.2%)     13 (  1.2%)       0       0   same
-width           16 (  1.5%)     16 (  1.5%)       0       0   same
+height           8 (  0.7%)      8 (  0.7%)       0       0   same
+width           10 (  0.9%)     10 (  0.9%)       0       0   same
 ```
