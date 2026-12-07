@@ -100,7 +100,15 @@ def columns_box(left_then_high, high_then_left, rightmost_point):
     return x_min, y_min, x_max, y_max
 
 
-def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3):
+# Characters of the ID stand close to each other: the centres of neighbouring characters
+# are about 30–40 px apart. Anything farther than ID_MAX_CHAR_DISTANCE px from every
+# character of the ID (page edges, scratches, curves, black bars at the bottom of the
+# scan) is not part of it.
+ID_MAX_CHAR_DISTANCE = 120
+
+
+def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3,
+           max_char_distance=ID_MAX_CHAR_DISTANCE):
     """
         Area below the board with the puzzle ID (e.g. 'o11539').
 
@@ -113,8 +121,12 @@ def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3):
            – dust and short page lines are ignored.
         2. Growth: every white pixel connected to a seed across a gap of at most
            max_gap pixels is added (pieces of characters broken by the print).
-        3. The box is spanned by the topmost, lowest, leftmost and rightmost
-           white pixel of the grown area.
+        3. Cluster: the centres of the grown pieces (centre of their bounding box)
+           are grouped – a piece joins a group if its centre is at most
+           max_char_distance px from the centre of any piece of the group.
+           The group with the most seeds is the ID; the rest is junk.
+        4. The box is spanned by the topmost, lowest, leftmost and rightmost
+           white pixel of that group.
 
         Returns None if no seed was found.
     """
@@ -155,7 +167,11 @@ def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3):
     keep = np.unique(grown_labels[seed_mask])
     text_mask = np.isin(grown_labels, keep) & (region == 255)   # original pixels only
 
-    # 3. Box from the extreme white pixels
+    # 3. Keep only the cluster of pieces that forms the ID
+    keep = id_cluster(text_mask, grown_labels, keep, labels, seeds, max_char_distance)
+    text_mask &= np.isin(grown_labels, keep)
+
+    # 4. Box from the extreme white pixels
     ty, tx = np.nonzero(text_mask)
     return (
         int(tx.min()),
@@ -163,6 +179,57 @@ def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3):
         int(tx.max()) + 1,
         y_start + int(ty.max()) + 1,
     )
+
+
+def id_cluster(text_mask, grown_labels, pieces, seed_labels, seeds, max_distance):
+    """
+        Groups the grown pieces by the distance of their centres (single linkage:
+        a chain of pieces, each at most max_distance from the next one, is one group)
+        and returns the labels of the group with the most seeds (ties: more ink).
+    """
+    pieces = [int(p) for p in pieces if p != 0]
+    if len(pieces) <= 1:
+        return pieces
+
+    centres, ink = [], []
+    for p in pieces:
+        ys, xs = np.nonzero(text_mask & (grown_labels == p))
+        if len(xs) == 0:
+            centres.append((np.inf, np.inf))
+            ink.append(0)
+            continue
+        centres.append(((xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2))
+        ink.append(len(xs))
+    centres = np.array(centres, dtype=float)
+
+    # Single-linkage groups (union–find)
+    parent = list(range(len(pieces)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(len(pieces)):
+        for j in range(i + 1, len(pieces)):
+            if np.hypot(*(centres[i] - centres[j])) <= max_distance:
+                parent[root(i)] = root(j)
+
+    # Seeds per piece: the grown piece that contains the seed's pixels
+    seeds_in = {p: 0 for p in pieces}
+    for c in seeds:
+        ys, xs = np.nonzero(seed_labels == c.label)
+        p = int(grown_labels[ys[0], xs[0]])
+        if p in seeds_in:
+            seeds_in[p] += 1
+
+    groups = {}
+    for i, p in enumerate(pieces):
+        groups.setdefault(root(i), []).append(i)
+    best = max(groups.values(),
+               key=lambda g: (sum(seeds_in[pieces[i]] for i in g), sum(ink[i] for i in g)))
+    return [pieces[i] for i in best]
 
 
 # --------------------------------------------------------------------------- #
