@@ -107,7 +107,7 @@ def columns_box(left_then_high, high_then_left, rightmost_point):
 ID_MAX_CHAR_DISTANCE = 120
 
 
-def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3,
+def id_box(bin_full, grid_comp, min_width=12, min_height=20, max_gap=3,
            max_char_distance=ID_MAX_CHAR_DISTANCE):
     """
         Area below the board with the puzzle ID (e.g. 'o11539').
@@ -118,7 +118,8 @@ def id_box(bin_full, grid_comp, min_width=12, min_height=30, max_gap=3,
         their own column, and not belonging to the grid, are considered.
 
         1. Seeds: components that look like characters (at least min_width × min_height)
-           – dust and short page lines are ignored.
+           – dust and short page lines are ignored. min_height 20: the "o" is only
+           29–33 px high (digits 40–43), with 30 it was sometimes lost (logi o10304).
         2. Growth: every white pixel connected to a seed across a gap of at most
            max_gap pixels is added (pieces of characters broken by the print).
         3. Cluster: the centres of the grown pieces (centre of their bounding box)

@@ -14,7 +14,8 @@ Each card shows the ID area as the pipeline sees it (read_characters):
         red   = different (or no manual character at that position),
     blue pixels = added to the characters by grow_id_area (up to 15 px up / down),
     grey thin boxes = components dropped as dust (< 20 px),
-    below each box: how it was decided (rule = holes, tmpl = templates, 1st = 'o') and the
+    below each box: how it was decided (rule = holes / width, tmpl = templates, o = by height;
+    "+o" = the "o" was not found and was added in front) and the
     two best templates (all digits) with their MSE in % (lower = more similar),
     under the image: the reason of every decision (e.g. "rule: 1 hole 76% high"),
 the manual and detected filename with differing characters marked, and the whole scan.
@@ -100,13 +101,18 @@ def annotate_id(crop_path, out_path, manual, added_path=None):
 
     scores = best_templates(binary)
     h_vis = vis.shape[0]
-    for i, (box, char, method) in enumerate(chars):
-        ok = i < len(manual) and manual[i] == char
+    drawn = [(box, char, method) for box, char, method in chars if box is not None]
+    if len(drawn) < len(chars):        # "o" not found in the image, added in front by the code
+        cv2.putText(vis, "+o", (4, h_vis - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 140, 255), 2, cv2.LINE_AA)
+    offset = len(chars) - len(drawn)   # position in the filename = position in `drawn` + offset
+    for i, (box, char, method) in enumerate(drawn):
+        pos = i + offset
+        ok = pos < len(manual) and manual[pos] == char
         color = (0, 160, 0) if ok else (0, 0, 230)
         x, _ = rect(*box, color, 2)
         cv2.putText(vis, char or "?", (x, PAD_TOP - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
-        # how it was decided: rule (holes) / templates / 1st = 'o'
-        kind = "rule" if method.startswith("rule") else ("1st" if method.startswith("o ") else "tmpl")
+        # how it was decided: rule (holes / width) / templates / "o" by its height
+        kind = "rule" if method.startswith("rule") else ("o" if method.startswith("o ") else "tmpl")
         cv2.putText(vis, kind, (x, h_vis - PAD_BOTTOM + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
                     (200, 80, 160) if kind == "rule" else (90, 90, 90), 1, cv2.LINE_AA)
         # the two best templates (all digits) with their MSE (%) – how close the second choice was

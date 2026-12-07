@@ -49,6 +49,8 @@ EIGHT_BAND = (0.35, 0.65)     # 2 holes: middle band; 1 ink piece = waist of 8, 
 EIGHT_MAX_WAIST = 0.82        # ... and the 8 is pinched there: narrowest outer width / width
                               # (8: 0.62–0.72, 0 – also a 0 crossed by a line: 0.93–0.97)
 DIGITS = "0123456789"
+O_MAX_HEIGHT = 0.85           # the "o" is clearly lower than the digits: height below 85% of
+                              # the median character height (o: 69–78%, digits: ~100%)
 ONE_MAX_WIDTH = 20            # a character without holes narrower than this (px) is 1
                               # (1: 16–17 px wide, other digits 28–30 px)
 NO_HOLE_DIGITS = "2357"       # template candidates for a wider character without holes
@@ -60,7 +62,7 @@ def read_filename(id_img, images=None):
         images – optional DebugImages; saves fileNameChars/char_N.png.
         Returns e.g. 'o11539' ('' if no characters were found).
     """
-    return "".join(char for _, char in read_characters(id_img, images))
+    return "".join(char for _, char, _ in explain_characters(id_img, images))
 
 
 def read_characters(id_img, images=None):
@@ -69,7 +71,7 @@ def read_characters(id_img, images=None):
         Returns a list of (box, character), box = [x_min, y_min, x_max, y_max]
         in id_img coordinates (inclusive), left → right.
     """
-    return [(box, char) for box, char, _ in explain_characters(id_img, images)]
+    return [(box, char) for box, char, _ in explain_characters(id_img, images) if box is not None]
 
 
 def explain_characters(id_img, images=None):
@@ -78,7 +80,8 @@ def explain_characters(id_img, images=None):
         returns a list of (box, character, method), method e.g. "o (1st)",
         "rule: 1 hole 76% high", "templates 12357".
 
-        The 1st character is always 'o'. The others are digits:
+        The 1st character is 'o' if it is clearly lower than the others; otherwise the 'o'
+        was not found and is added in front (with box None). The others are digits:
           a) recognized by their holes when possible (classify_by_holes),
           b) a character without holes narrower than ONE_MAX_WIDTH px is 1,
         c) otherwise by template matching, only against digits – and against
@@ -95,11 +98,19 @@ def explain_characters(id_img, images=None):
 
     templates = load_templates(TEMPLATES_DIR)
     result = []
+
+    # The ID is always "o" + digits. The "o" is recognized by its height (much lower than
+    # the digits). If the 1st box is as high as the digits, the "o" was not found – then
+    # every box is a digit and "o" is added in front (box None).
+    heights = [b[3] - b[1] + 1 for b in boxes]
+    median_h = float(np.median(heights)) if heights else 0
+    first_is_o = bool(boxes) and heights[0] < O_MAX_HEIGHT * median_h
+    if boxes and not first_is_o:
+        result.append((None, "o", "o (missing, added)"))
+
     for i, (box, crop, char_img) in enumerate(zip(boxes, crops, chars)):
-        # HARD-CODE: the first character is always 'o'
-        # ('o' and '0' look almost the same, so matching alone cannot tell them apart)
-        if i == 0:
-            result.append((box, "o", "o (1st)"))
+        if i == 0 and first_is_o:
+            result.append((box, "o", f"o ({heights[0] / median_h:.0%} of the height)"))
             continue
         digit, reason, holes = classify_by_holes(crop)
         if digit is not None:
