@@ -1,0 +1,33 @@
+Manual : logs_and_notes\nonogram_manual_features.csv
+Before : logs_and_notes\baselines\v7b_rotation_pad_all\nonogram_features_detected.csv
+After  : logs_and_notes\baselines\v8_id_cluster120_all\nonogram_features_detected.csv
+Compared puzzles (in all three): 1095
+
+feature        wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------
+filename        39 (  3.6%)     37 (  3.4%)       3       1   better, but check broken
+difficulty       1 (  0.1%)      1 (  0.1%)       0       0   same
+height          13 (  1.2%)     13 (  1.2%)       0       0   same
+width           16 (  1.5%)     16 (  1.5%)       0       0   same
+
+=== FILENAME: BROKEN (right before, wrong now) – 1
+  logi 2026/07/23            manual o14857  before o14857  after o57
+=== FILENAME: FIXED – 3
+  logi 2026/10/7             manual o03854  before oo111111  after o03854
+  logi 2026/09/9             manual o13800  before oo13800  after o13800
+  logiMix 2025/10/57         manual o14302  before oo11117  after o14302
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 0
+  (none)
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
