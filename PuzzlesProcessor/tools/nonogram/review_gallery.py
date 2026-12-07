@@ -55,7 +55,7 @@ from utils import list_all_puzzle_files
 DATA_ROOT = os.path.join("data", "nonogram")
 SOURCES = ("logi", "logiMix")
 OUT_DIR = "review"
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 
 
 # ---------------------------------------------------------------------------
@@ -82,6 +82,16 @@ def puzzle_tag(it):
 # Detection (runs in worker processes)
 # ---------------------------------------------------------------------------
 
+AREA_PREVIEW_MAX = 1000     # px – longer side of the rows / columns previews
+
+
+def shrink(img, max_side):
+    """Scales the image down so that its longer side is at most max_side px."""
+    h, w = img.shape[:2]
+    k = max_side / max(h, w)
+    return cv2.resize(img, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA) if k < 1 else img
+
+
 def to_paper(area):
     """Binary area (ink = white) -> black ink on white paper, easier to read."""
     return 255 - area
@@ -102,7 +112,8 @@ def detect_one(path, tag, out_dir, thumb_width):
 
     result = {"mtime": os.path.getmtime(path), "version": CACHE_VERSION,
               "difficulty": None, "filename": None, "height": None, "width": None,
-              "error": None, "thumb": None, "stars": None, "id": None, "id_added": None}
+              "error": None, "thumb": None, "stars": None, "id": None, "id_added": None,
+              "rows": None, "columns": None, "row_sum": None, "col_sum": None}
 
     img = cv2.imread(path)
     if img is None:
@@ -143,8 +154,22 @@ def detect_one(path, tag, out_dir, thumb_width):
                 cv2.imwrite(os.path.join(out_dir, rel), added.astype("uint8") * 255)
                 result["id_added"] = rel
             result["filename"] = read_filename(areas["id"], off) if areas["id"] is not None else None
-            result["width"] = len(read_clue_sequences(areas["columns"], COLUMNS, off))
-            result["height"] = len(read_clue_sequences(areas["rows"], ROWS, off))
+            # Clue areas: small previews for problems_gallery
+            for name in ("rows", "columns"):
+                area = areas.get(name)
+                if area is not None and area.size:
+                    rel = f"crops/{tag}_{name}.jpg"
+                    cv2.imwrite(os.path.join(out_dir, rel), shrink(to_paper(area), AREA_PREVIEW_MAX),
+                                [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    result[name] = rel
+
+            column_seqs = read_clue_sequences(areas["columns"], COLUMNS, off)
+            row_seqs = read_clue_sequences(areas["rows"], ROWS, off)
+            result["width"] = len(column_seqs)
+            result["height"] = len(row_seqs)
+            # sums of all clue numbers – equal in a correctly read puzzle
+            result["col_sum"] = int(sum(sum(s) for s in column_seqs))
+            result["row_sum"] = int(sum(sum(s) for s in row_seqs))
     except Exception as e:
         result["error"] = f"{type(e).__name__}: {e}"
     return result
@@ -174,7 +199,7 @@ def is_fresh(entry, path, out_dir):
     if entry.get("mtime") != os.path.getmtime(path):
         return False
     return all(entry.get(k) is None or os.path.exists(os.path.join(out_dir, entry[k]))
-               for k in ("thumb", "stars", "id", "id_added"))
+               for k in ("thumb", "stars", "id", "id_added", "rows", "columns"))
 
 
 # ---------------------------------------------------------------------------
@@ -391,12 +416,12 @@ def write_detected_csv(items, cache, out_dir):
     """Detected values only (before review) - handy for comparing later."""
     path = os.path.join(out_dir, "nonogram_features_detected.csv")
     with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write("source,year,month,puzzle_no,difficulty,filename,height,width,error,path\n")
+        f.write("source,year,month,puzzle_no,difficulty,filename,height,width,row_sum,col_sum,error,path\n")
         for it in items:
             e = cache.get(it["path"], {})
             vals = [it["source"], it["year"], it["month"], it["puzzle_no"],
                     e.get("difficulty"), e.get("filename"), e.get("height"), e.get("width"),
-                    e.get("error"), it["path"]]
+                    e.get("row_sum"), e.get("col_sum"), e.get("error"), it["path"]]
             cells = ["" if v is None else str(v) for v in vals]
             f.write(",".join(f'"{c}"' if any(ch in c for ch in ',"\n') else c
                              for c in (c.replace('"', '""') for c in cells)) + "\n")

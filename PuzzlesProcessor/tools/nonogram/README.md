@@ -109,6 +109,8 @@ python -m tools.nonogram.difficulty_gallery --manual logs_and_notes/nonogram_man
 | `review_gallery` | detects difficulty / filename / height / width for every scan (parallel, cached), page to review them by hand with ← → and Enter, export to CSV | `review/index.html`, `review/nonogram_features_detected.csv`, `review/cache.json` |
 | `compare_features` | detected vs manual: wrong filename length, wrong filename characters, wrong difficulty / height / width, with % | `logs_and_notes/features_report.txt` |
 | `difficulty_gallery` | puzzles with wrong difficulty, every component of the stars area boxed (green = counted, red = rejected, with size) | `review/difficulty.html` |
+| `problems_gallery` | every puzzle with at least one wrong feature (difficulty, filename, height, width, row sum ≠ column sum): ✓/✗ table, scan, stars, ID, clue areas; `problems.csv` with a rescan suggestion | `review/problems.html`, `review/problems.csv` |
+| `filename_gallery` | puzzles with wrong filename, split into wrong length / wrong characters; every character box with the recognized character (green = same as manual, red = different) | `review/filename.html` |
 
 `review_gallery` options: the selection options above (part of the scans), `--no-run` (only rebuild
 the page and the CSV from the cache), `--force` (detect everything again, e.g. after changing
@@ -116,6 +118,16 @@ the pipeline), `--jobs N`.
 Review work done on the page is stored in the browser – export the CSV from time to time.
 
 ### 5. Is the new version better? (baselines)
+
+One command does all of it (see `logs_and_notes/baselines/README.md`):
+
+```
+python -m tools.nonogram.make_baseline v1_star_merge --source logi logiMix --limit 200 --compare-with v0_first200
+python -m tools.nonogram.make_baseline v1_star_merge --source logi logiMix --limit 200 --compare-with v0_first200 --only-compare
+```
+
+The second form only refreshes the reports (e.g. after fixing the manual table).
+The single steps, if you need them:
 
 Keep the results of every version in its own folder, e.g. `logs_and_notes/baselines/v0_first200/`:
 `commit.txt`, `batch_report.txt`, `features_report.txt`, `nonogram_features_detected.csv`.
