@@ -12,16 +12,18 @@ Checked features:
 The last three need no manual values (every house has exactly one tank). A puzzle with
 no clues read at all counts as wrong there. A pipeline error counts as wrong everywhere.
 
-Manual table: CSV / TSV written by hand (UTF-8, UTF-16 or Windows-1250; comma, semicolon or
-tab). Columns (header names are not case sensitive, order does not matter):
-    year, month, puzzle_no, difficulty, filename, height, width   [, source]
-"puzzle_no" may also be called puzzle / puzzle_number / puzzle_id / no / nr / number.
-Without a "source" column every row is taken as logiMix.
+Manual table: logs_and_notes/architect_manual_features.csv, written by hand, the same layout
+as the nonogram table (UTF-8, UTF-16 or Windows-1250; comma, semicolon or tab):
+    source,year,month,puzzle_no,difficulty,filename,height,width,unique
+    logiMix,2022,06,13_1_edited,1,a06319,15,11,Y
+puzzle_no = scan file name without .png; other columns (e.g. unique) are ignored.
+Header names are not case sensitive; "puzzle_no" may also be called puzzle / puzzle_number /
+no / nr, and without a "source" column every row is taken as logiMix.
 
 Detected values: review/architect/architect_features_detected.csv from collect_features.py.
 
 Writes (by default into review/architect/):
-    architect_features_report.txt   summary with percentages + list of wrong puzzles per feature
+    features_report.txt             summary with percentages + list of wrong puzzles per feature
                                     + diagnostics (clue counts vs grid size, uneven grid rows)
     problems.html                   one card per puzzle with a wrong feature: ✓/✗ table, the
                                     board with everything that was read drawn on it, stars and
@@ -421,7 +423,7 @@ def main():
     all_consistency = {k: consistency(d) for k, d in detected.items()}
     diag = {k: n for k in common if (n := diagnostics(detected[k]))}
 
-    report = os.path.join(out, "architect_features_report.txt")
+    report = os.path.join(out, "features_report.txt")
     lines = write_report(report, args, manual, detected, common, results, all_consistency, diag)
 
     gallery = os.path.join(out, "problems.html")
