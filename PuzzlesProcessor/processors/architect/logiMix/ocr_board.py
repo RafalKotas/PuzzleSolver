@@ -2,52 +2,83 @@ import cv2
 import numpy as np
 import os
 
+def cell_components(inv, min_size, max_size, max_cells=4):
+    """
+        Connected components of `inv` that are grid cells.
+
+        A cell is a component with width and height in [min_size, max_size].
+        Where a grid line between neighbouring cells is broken (printing / scanning),
+        2 or more cells form ONE component: as high as a cell but k times as wide
+        (or as wide as a cell but k times as high). Such a component is split into
+        k cells of equal size – like a box of touching digits in the nonogram ID.
+            k = round(width / cell size), the cell size = median size of the
+            normal cells; the long side must fit k cells (+ the missing lines)
+
+        Returns (cells, labels): cells as dicts with bbox, centroid (centre of the box
+        for split cells), area, label, parts (1 = normal cell, k = split from k cells).
+    """
+    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(inv)
+
+    def fits(v):
+        return min_size <= v <= max_size
+
+    normal = [i for i in range(1, num_labels) if fits(stats[i][2]) and fits(stats[i][3])]
+    size = float(np.median([max(stats[i][2], stats[i][3]) for i in normal])) if normal else (min_size + max_size) / 2
+
+    cells = []
+    for i in range(1, num_labels):
+        x, y, w, h, area = stats[i]
+        if fits(w) and fits(h):
+            cells.append({"bbox": (x, y, w, h), "centroid": centroids[i], "area": area,
+                          "label": i, "parts": 1})
+            continue
+
+        # Merged cells: one side = a cell, the other = k cells
+        for long_side, short_side, horizontal in ((w, h, True), (h, w, False)):
+            if not fits(short_side):
+                continue
+            k = int(round(long_side / size))
+            if not 2 <= k <= max_cells or not k * min_size <= long_side <= k * max_size:
+                continue
+            for part in range(k):
+                if horizontal:
+                    px0, px1 = x + round(part * w / k), x + round((part + 1) * w / k)
+                    bbox = (px0, y, px1 - px0, h)
+                else:
+                    py0, py1 = y + round(part * h / k), y + round((part + 1) * h / k)
+                    bbox = (x, py0, w, py1 - py0)
+                bx, by, bw, bh = bbox
+                cells.append({"bbox": bbox, "centroid": np.array([bx + bw / 2, by + bh / 2]),
+                              "area": area // k, "label": i, "parts": k})
+            break
+
+    return cells, labels
+
+
 def find_architect_cells(bin_img, min_size=100, max_size=150):
     """
     Finds Architect puzzle cells as large connected components of black pixels.
+    Cells merged by a broken grid line are split (see cell_components).
     Returns: (cells, inv, labels)
     """
 
     # invert the binary image so cells become white components
     inv = 255 - bin_img
 
-    # connected components on the inverted image
-    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(inv)
-
-    cells = []
-
-    # skip background label 0
-    for i in range(1, num_labels):
-        x, y, w, h, area = stats[i]
-
-        # filter by expected cell size
-        if min_size <= w <= max_size and min_size <= h <= max_size:
-            cell = {
-                "bbox": (x, y, w, h),
-                "centroid": centroids[i],
-                "area": area,
-                "img": bin_img[y:y+h, x:x+w],
-                "label": i,              # IMPORTANT: label used for background extraction
-            }
-            cells.append(cell)
+    cells, labels = cell_components(inv, min_size, max_size)
+    for cell in cells:
+        x, y, w, h = cell["bbox"]
+        cell["img"] = bin_img[y:y+h, x:x+w]
 
     return cells, inv, labels
 
 def find_cell_backgrounds(inv, min_size=100, max_size=130):
-    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(inv)
-    backgrounds = []
-
-    for i in range(1, num_labels):
-        x, y, w, h, area = stats[i]
-
-        if min_size <= w <= max_size and min_size <= h <= max_size:
-            backgrounds.append({
-                "bbox": (x, y, w, h),
-                "centroid": centroids[i],
-                "label": i
-            })
-
-    return backgrounds
+    """
+    Backgrounds of the cells – the same components as the cells (split the same way),
+    so a split cell gets its own half / third of the merged background.
+    """
+    cells, _ = cell_components(inv, min_size, max_size)
+    return [{"bbox": c["bbox"], "centroid": c["centroid"], "label": c["label"]} for c in cells]
 
 def attach_backgrounds_to_grid(grid, backgrounds):
     for row in grid:
@@ -195,6 +226,8 @@ def detect_houses_in_backgrounds(region, grid, out_dir, debug=True):
                         "centroid": centroids[i],
                         "area": area
                     })
+                elif area > 300:
+                    print("area too small : " + str(area))
 
             results.append({
                 "r": r,

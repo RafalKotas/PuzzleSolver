@@ -199,7 +199,41 @@ def process_architect_logi_mix(path, debug=True):
         "tanksInRows": tanks_in_rows,
         "tanksInColumns": tanks_in_columns,
         "filename": filename,
-        "puzzle_id": puzzle_id
+        "puzzle_id": puzzle_id,
+        # Data for the review tools (tools/architect); not written to the puzzle JSON.
+        "review": review_data(rotated_bin_img_cleaned, digits_sorted, stars, top_digits, left_digits,
+                              (region_left, region_top), grid, house_results),
     }
 
     return result
+
+
+def review_data(image, filename_digits, stars, top_digits, left_digits, offset, grid, house_results):
+    """
+        Boxes of everything that was read, in the coordinates of the rotated image,
+        so a review tool can draw them: filename digits, stars, clue digits (sorted
+        the same way as tanksInColumns / tanksInRows), cells and houses.
+    """
+    ox, oy = offset
+
+    def box(b, dx=0, dy=0):
+        x, y, w, h = b
+        return int(x) + dx, int(y) + dy, int(w), int(h)
+
+    houses = []
+    for res in house_results:
+        bg = grid[res["r"]][res["c"]].get("background")
+        if bg is None:
+            continue
+        bx, by, _, _ = bg["bbox"]
+        houses += [box(h["bbox"], ox + bx, oy + by) for h in res["houses"]]
+
+    return {
+        "image": image,
+        "filename_digits": [box(d["bbox"]) for d in filename_digits],
+        "stars": [box(s["bbox"]) for s in stars],
+        "column_digits": [box(d["bbox"]) for d in sorted(top_digits, key=lambda d: d["bbox"][0])],
+        "row_digits": [box(d["bbox"]) for d in sorted(left_digits, key=lambda d: d["bbox"][1])],
+        "cells": [[box(c["bbox"], ox, oy) for c in row] for row in grid],
+        "houses": houses,
+    }
