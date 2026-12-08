@@ -16,7 +16,15 @@ def filter_digit_components(components, min_w=20, max_w=60, min_h=70, max_h=100)
             digits.append(comp)
     return digits
 
+# Digits of one clue number (e.g. 1 and 0 of "10") lie closer than this;
+# neighbouring clues are one cell apart (~110-150 px).
+MERGE_MAX_CENTROID_DISTANCE = 70
+
 def split_digits(digits, region_left, region_top):
+    """
+    Splits clue digits into column clues (above the grid) and row clues (left of it)
+    and joins digits of two-digit numbers (see merge_close_digits).
+    """
     top_digits = []
     left_digits = []
 
@@ -28,7 +36,50 @@ def split_digits(digits, region_left, region_top):
         elif x < region_left:
             left_digits.append(d)
 
-    return top_digits, left_digits
+    return merge_close_digits(top_digits), merge_close_digits(left_digits)
+
+def bbox_center(bbox):
+    x, y, w, h = bbox
+    return x + w / 2, y + h / 2
+
+def merge_close_digits(digits, max_distance=MERGE_MAX_CENTROID_DISTANCE):
+    """
+    Joins digits whose centres are at most max_distance px apart into one clue
+    (single linkage: 1 - 1 - ... chains are joined too).
+    Returns one dict per clue:
+        "bbox"  - box around all its digits (used for sorting and debug images)
+        "parts" - its digits sorted left to right (each with its own "bbox")
+    """
+    n = len(digits)
+    parent = list(range(n))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    centers = [bbox_center(d["bbox"]) for d in digits]
+    for i in range(n):
+        for j in range(i + 1, n):
+            dx = centers[i][0] - centers[j][0]
+            dy = centers[i][1] - centers[j][1]
+            if dx * dx + dy * dy <= max_distance * max_distance:
+                parent[root(i)] = root(j)
+
+    groups = {}
+    for i in range(n):
+        groups.setdefault(root(i), []).append(digits[i])
+
+    clues = []
+    for parts in groups.values():
+        parts = sorted(parts, key=lambda d: d["bbox"][0])
+        x0 = min(d["bbox"][0] for d in parts)
+        y0 = min(d["bbox"][1] for d in parts)
+        x1 = max(d["bbox"][0] + d["bbox"][2] for d in parts)
+        y1 = max(d["bbox"][1] + d["bbox"][3] for d in parts)
+        clues.append({"bbox": (x0, y0, x1 - x0, y1 - y0), "parts": parts})
+    return clues
 
 def sort_digits_top(digits):
     return sorted(digits, key=lambda d: d["bbox"][0])
@@ -87,26 +138,17 @@ def classify_architect_digit(img):
     # 3 vs 5 → special heuristic (right part of img, 1 or 2 white components)
     return distinguish_3_5(img)
 
-def ocr_top_digits(rotated_img, top_digits):
-    sorted_top = sort_digits_top(top_digits)
-    values = []
-
-    for d in sorted_top:
+def ocr_clue(rotated_img, clue):
+    """Reads every digit of one clue and joins them: [1, 0] -> 10."""
+    text = ""
+    for d in clue.get("parts", [clue]):
         x, y, w, h = d["bbox"]
         crop = rotated_img[y:y+h, x:x+w]
-        val = classify_architect_digit(crop)
-        values.append(int(val))
+        text += str(classify_architect_digit(crop))
+    return int(text)
 
-    return values
+def ocr_top_digits(rotated_img, top_digits):
+    return [ocr_clue(rotated_img, d) for d in sort_digits_top(top_digits)]
 
 def ocr_left_digits(rotated_img, left_digits):
-    sorted_left = sort_digits_left(left_digits)
-    values = []
-
-    for d in sorted_left:
-        x, y, w, h = d["bbox"]
-        crop = rotated_img[y:y+h, x:x+w]
-        val = classify_architect_digit(crop)
-        values.append(int(val))
-
-    return values
+    return [ocr_clue(rotated_img, d) for d in sort_digits_left(left_digits)]
