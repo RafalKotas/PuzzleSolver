@@ -129,14 +129,14 @@ python -m tools.nonogram.make_baseline v1_star_merge --source logi logiMix --lim
 The second form only refreshes the reports (e.g. after fixing the manual table).
 The single steps, if you need them:
 
-Keep the results of every version in its own folder, e.g. `logs_and_notes/baselines/v0_first200/`:
+Keep the results of every version in its own folder, e.g. `logs_and_notes/baselines/nonogram/v0_first200/`:
 `commit.txt`, `batch_report.txt`, `features_report.txt`, `nonogram_features_detected.csv`.
 After changing the code, run the same selection again (`review_gallery --force`, because the
 cache does not know the code changed) into a new folder and compare:
 
 ```
-python -m tools.common.compare_reports logs_and_notes/baselines/v0_first200/batch_report.txt logs_and_notes/baselines/v1_star_merge/batch_report.txt
-python -m tools.nonogram.compare_feature_versions --manual logs_and_notes/nonogram_manual_features.csv --before logs_and_notes/baselines/v0_first200/nonogram_features_detected.csv --after logs_and_notes/baselines/v1_star_merge/nonogram_features_detected.csv --out logs_and_notes/baselines/v1_star_merge/compare_with_v0.txt
+python -m tools.common.compare_reports logs_and_notes/baselines/nonogram/v0_first200/batch_report.txt logs_and_notes/baselines/nonogram/v1_star_merge/batch_report.txt
+python -m tools.nonogram.compare_feature_versions --manual logs_and_notes/nonogram_manual_features.csv --before logs_and_notes/baselines/nonogram/v0_first200/nonogram_features_detected.csv --after logs_and_notes/baselines/nonogram/v1_star_merge/nonogram_features_detected.csv --out logs_and_notes/baselines/nonogram/v1_star_merge/compare_with_v0.txt
 ```
 
 `compare_feature_versions` prints for each feature: errors before / after, fixed, broken
