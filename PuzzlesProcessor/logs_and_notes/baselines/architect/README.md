@@ -31,3 +31,4 @@ Rules:
 | Version | Selection | Manual rows | Change | Any feature wrong |
 |---|---|---|---|---|
 | v0_start | all logiMix (638) | 478 | starting point: user's pipeline + split of merged cells | see NOTES |
+| v1_merge_digits70 | all logiMix (638) | 476 | merge digits of two-digit clues (centre distance <= 70 px) | 144 (30.3%) |
