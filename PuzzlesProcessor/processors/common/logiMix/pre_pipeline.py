@@ -27,7 +27,12 @@ from processors.common.logiMix.ocr_filename import (
     save_individual_filename_digits
 )
 
-def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True):
+def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False):
+    """
+    pad_rotation=True: rotate on an extended canvas (rotate_image(pad=True)), so the filename
+    and other content near the scan border is not cut off; all later coordinates refer to the
+    larger rotated image. False keeps the old behaviour for the puzzles that were not re-checked.
+    """
     # Parse path
     year, month, puzzle_id = parse_logi_mix_path(path)
     img = cv2.imread(path)
@@ -80,7 +85,7 @@ def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True):
         debug_filename_bboxes(
             bin_img_cleaned,
             filename_components,
-            os.path.join(output_dir, "/step7_filename_bboxes.png")
+            os.path.join(output_dir, "step7_filename_bboxes.png")
         )
 
     # Step 8: Compute the rotation angle of the puzzle using the filename digit alignment.
@@ -91,7 +96,7 @@ def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True):
 
     # Step 9: Rotate the binary image by the computed angle.
     # Produces a perfectly horizontal puzzle grid for further processing.
-    rotated_bin_img_cleaned = rotate_image(bin_img_cleaned, angle_deg)
+    rotated_bin_img_cleaned = rotate_image(bin_img_cleaned, angle_deg, pad=pad_rotation)
     cv2.imwrite(output_dir + "/STEP_9_rotated.png", rotated_bin_img_cleaned)
 
     # Steps 10–12: Repeat background detection on the rotated image.
