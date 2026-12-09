@@ -1,0 +1,169 @@
+Manual : logs_and_notes\architect_manual_features.csv
+Before : logs_and_notes\baselines\architect\v1_merge_digits70\architect_features_detected.csv
+After  : logs_and_notes\baselines\architect\v2_rotation_pad\architect_features_detected.csv
+Compared puzzles (in all three): 473
+NOTE: before has 638 rows, after has 639 – only the common ones are compared.
+
+feature                               wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------------------------------
+difficulty                             30 (  6.3%)     12 (  2.5%)      18       0   better
+filename                               34 (  7.2%)     14 (  3.0%)      22       2   better, but check broken
+height                                 20 (  4.2%)      2 (  0.4%)      18       0   better
+width                                  22 (  4.7%)      4 (  0.8%)      18       0   better
+rows_columns_sums_consistency         103 ( 21.8%)     88 ( 18.6%)      16       1   better, but check broken
+rows_sums_houses_consistency           97 ( 20.5%)     81 ( 17.1%)      16       0   better
+columns_sums_houses_consistency        90 ( 19.0%)     73 ( 15.4%)      17       0   better
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 18
+  logiMix 2022/07/41_1_edited manual 3  before (none)  after 3
+  logiMix 2022/08/13_2_edited manual 1  before (none)  after 1
+  logiMix 2022/08/41_1_edited manual 3  before (none)  after 3
+  logiMix 2022/11/132      manual 1  before (none)  after 1
+  logiMix 2023/10/6_edited manual 1  before (none)  after 1
+  logiMix 2023/10/34_1_edited manual 3  before (none)  after 3
+  logiMix 2023/10/56_edited manual 4  before (none)  after 4
+  logiMix 2023/11/482      manual 4  before (none)  after 4
+  logiMix 2024/01/6        manual 1  before (none)  after 1
+  logiMix 2024/03/6_edited manual 1  before (none)  after 1
+  logiMix 2024/03/20_2_edited manual 2  before (none)  after 2
+  logiMix 2025/03/132      manual 1  before (none)  after 1
+  logiMix 2025/03/271      manual 2  before (none)  after 2
+  logiMix 2025/07/6        manual 1  before (none)  after 1
+  logiMix 2025/09/132      manual 1  before (none)  after 1
+  logiMix 2025/09/202      manual 2  before (none)  after 2
+  logiMix 2025/09/271      manual 2  before (none)  after 2
+  logiMix 2025/09/342      manual 3  before (none)  after 3
+
+=== FILENAME: BROKEN (right before, wrong now) – 2
+  logiMix 2022/09/131      manual a06409  before a06409  after a606409
+  logiMix 2022/11/412      manual a06453  before a06453  after a06452
+=== FILENAME: FIXED – 22
+  logiMix 2022/07/41_1_edited manual a06387  before (none)  after a06387
+  logiMix 2022/08/13_2_edited manual a06394  before (none)  after a06394
+  logiMix 2022/08/27_1_edited manual a06399  before a3531014  after a06399
+  logiMix 2022/08/41_1_edited manual a06403  before (none)  after a06403
+  logiMix 2022/11/20_1_edited manual a06446  before a36443  after a06446
+  logiMix 2022/11/132      manual a06443  before (none)  after a06443
+  logiMix 2023/10/6_edited manual a06555  before (none)  after a06555
+  logiMix 2023/10/34_1_edited manual a06657  before (none)  after a06657
+  logiMix 2023/10/56_edited manual a06663  before (none)  after a06663
+  logiMix 2023/11/482      manual a06681  before (none)  after a06681
+  logiMix 2024/01/6        manual a06705  before (none)  after a06705
+  logiMix 2024/02/342      manual a06731  before a357131  after a06731
+  logiMix 2024/03/20_2_edited manual a06821  before (none)  after a06821
+  logiMix 2024/03/34_2_edited manual a06825  before a359515  after a06825
+  logiMix 2024/04/41_1_edited manual a06841  before a33941  after a06841
+  logiMix 2025/03/132      manual a07011  before (none)  after a07011
+  logiMix 2025/03/271      manual a07016  before (none)  after a07016
+  logiMix 2025/07/6        manual a07084  before (none)  after a07084
+  logiMix 2025/09/132      manual a07118  before (none)  after a07118
+  logiMix 2025/09/202      manual a07124  before (none)  after a07124
+  logiMix 2025/09/271      manual a07121  before (none)  after a07121
+  logiMix 2025/09/342      manual a07126  before (none)  after a07126
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 18
+  logiMix 2022/07/41_1_edited manual 16  before (none)  after 16
+  logiMix 2022/08/13_2_edited manual 15  before (none)  after 15
+  logiMix 2022/08/41_1_edited manual 16  before (none)  after 16
+  logiMix 2022/11/132      manual 15  before (none)  after 15
+  logiMix 2023/10/6_edited manual 12  before (none)  after 12
+  logiMix 2023/10/34_1_edited manual 16  before (none)  after 16
+  logiMix 2023/10/56_edited manual 34  before (none)  after 34
+  logiMix 2023/11/482      manual 16  before (none)  after 16
+  logiMix 2024/01/6        manual 12  before (none)  after 12
+  logiMix 2024/03/6_edited manual 12  before (none)  after 12
+  logiMix 2024/03/20_2_edited manual 16  before (none)  after 16
+  logiMix 2025/03/132      manual 15  before (none)  after 15
+  logiMix 2025/03/271      manual 16  before (none)  after 16
+  logiMix 2025/07/6        manual 12  before (none)  after 12
+  logiMix 2025/09/132      manual 15  before (none)  after 15
+  logiMix 2025/09/202      manual 16  before (none)  after 16
+  logiMix 2025/09/271      manual 16  before (none)  after 16
+  logiMix 2025/09/342      manual 16  before (none)  after 16
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 18
+  logiMix 2022/07/41_1_edited manual 20  before (none)  after 20
+  logiMix 2022/08/13_2_edited manual 11  before (none)  after 11
+  logiMix 2022/08/41_1_edited manual 20  before (none)  after 20
+  logiMix 2022/11/132      manual 11  before (none)  after 11
+  logiMix 2023/10/6_edited manual 12  before (none)  after 12
+  logiMix 2023/10/34_1_edited manual 20  before (none)  after 20
+  logiMix 2023/10/56_edited manual 24  before (none)  after 24
+  logiMix 2023/11/482      manual 20  before (none)  after 20
+  logiMix 2024/01/6        manual 12  before (none)  after 12
+  logiMix 2024/03/6_edited manual 12  before (none)  after 12
+  logiMix 2024/03/20_2_edited manual 17  before (none)  after 17
+  logiMix 2025/03/132      manual 11  before (none)  after 11
+  logiMix 2025/03/271      manual 19  before (none)  after 19
+  logiMix 2025/07/6        manual 12  before (none)  after 12
+  logiMix 2025/09/132      manual 11  before (none)  after 11
+  logiMix 2025/09/202      manual 17  before (none)  after 17
+  logiMix 2025/09/271      manual 19  before (none)  after 19
+  logiMix 2025/09/342      manual 20  before (none)  after 20
+
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: BROKEN (right before, wrong now) – 1
+  logiMix 2023/11/56_edited before rows 162 columns 162 houses 139  after rows 162 columns 158 houses 139
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: FIXED – 16
+  logiMix 2022/07/41_1_edited before rows - columns - houses -  after rows 67 columns 67 houses 67
+  logiMix 2022/08/13_2_edited before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2022/08/41_1_edited before rows - columns - houses -  after rows 67 columns 67 houses 67
+  logiMix 2022/11/132      before rows - columns - houses -  after rows 38 columns 38 houses 38
+  logiMix 2023/10/6_edited before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2023/11/482      before rows - columns - houses -  after rows 68 columns 68 houses 68
+  logiMix 2024/01/6        before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2024/03/6_edited before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2024/03/20_2_edited before rows - columns - houses -  after rows 59 columns 59 houses 59
+  logiMix 2025/03/132      before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2025/03/271      before rows - columns - houses -  after rows 66 columns 66 houses 66
+  logiMix 2025/07/6        before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2025/09/132      before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2025/09/202      before rows - columns - houses -  after rows 59 columns 59 houses 59
+  logiMix 2025/09/271      before rows - columns - houses -  after rows 66 columns 66 houses 66
+  logiMix 2025/09/342      before rows - columns - houses -  after rows 67 columns 67 houses 67
+
+=== ROWS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== ROWS_SUMS_HOUSES_CONSISTENCY: FIXED – 16
+  logiMix 2022/07/41_1_edited before rows - columns - houses -  after rows 67 columns 67 houses 67
+  logiMix 2022/08/13_2_edited before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2022/08/41_1_edited before rows - columns - houses -  after rows 67 columns 67 houses 67
+  logiMix 2022/11/132      before rows - columns - houses -  after rows 38 columns 38 houses 38
+  logiMix 2023/10/6_edited before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2023/11/482      before rows - columns - houses -  after rows 68 columns 68 houses 68
+  logiMix 2024/01/6        before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2024/03/6_edited before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2024/03/20_2_edited before rows - columns - houses -  after rows 59 columns 59 houses 59
+  logiMix 2025/03/132      before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2025/03/271      before rows - columns - houses -  after rows 66 columns 66 houses 66
+  logiMix 2025/07/6        before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2025/09/132      before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2025/09/202      before rows - columns - houses -  after rows 59 columns 59 houses 59
+  logiMix 2025/09/271      before rows - columns - houses -  after rows 66 columns 66 houses 66
+  logiMix 2025/09/342      before rows - columns - houses -  after rows 67 columns 67 houses 67
+
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: FIXED – 17
+  logiMix 2022/07/41_1_edited before rows - columns - houses -  after rows 67 columns 67 houses 67
+  logiMix 2022/08/13_2_edited before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2022/08/41_1_edited before rows - columns - houses -  after rows 67 columns 67 houses 67
+  logiMix 2022/11/132      before rows - columns - houses -  after rows 38 columns 38 houses 38
+  logiMix 2023/10/6_edited before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2023/10/34_1_edited before rows - columns - houses -  after rows 59 columns 67 houses 67
+  logiMix 2023/11/482      before rows - columns - houses -  after rows 68 columns 68 houses 68
+  logiMix 2024/01/6        before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2024/03/6_edited before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2024/03/20_2_edited before rows - columns - houses -  after rows 59 columns 59 houses 59
+  logiMix 2025/03/132      before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2025/03/271      before rows - columns - houses -  after rows 66 columns 66 houses 66
+  logiMix 2025/07/6        before rows - columns - houses -  after rows 31 columns 31 houses 31
+  logiMix 2025/09/132      before rows - columns - houses -  after rows 39 columns 39 houses 39
+  logiMix 2025/09/202      before rows - columns - houses -  after rows 59 columns 59 houses 59
+  logiMix 2025/09/271      before rows - columns - houses -  after rows 66 columns 66 houses 66
+  logiMix 2025/09/342      before rows - columns - houses -  after rows 67 columns 67 houses 67
