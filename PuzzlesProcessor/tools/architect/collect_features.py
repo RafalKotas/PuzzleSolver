@@ -10,6 +10,8 @@ For every scan:
         <tag>_board.jpg     whole puzzle with everything that was read drawn on it:
                             cells (blue; reconstructed cells purple), houses (green), row clues (red) and column
                             clues (orange) with the read value, stars (yellow),
+                            the box outside which stars are searched (thin yellow),
+                            star candidates rejected inside it (grey, crossed),
                             filename characters (magenta)
         <tag>_stars.png     stars area, enlarged
         <tag>_id.png        filename area, enlarged
@@ -50,7 +52,7 @@ DATA_ROOT = os.path.join("data", "architect")
 SOURCES = ("logiMix",)
 OUT_DIR = os.path.join("review", "architect")
 DETECTED_CSV = "architect_features_detected.csv"
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 
 BOARD_MAX_SIDE = 1400       # px – longer side of <tag>_board.jpg
 CROP_MARGIN = 25            # px around the stars / filename boxes
@@ -84,6 +86,7 @@ def puzzle_tag(it):
 BLUE, GREEN, RED, ORANGE, YELLOW, MAGENTA = (220, 120, 0), (0, 170, 0), (0, 0, 230), (0, 140, 255), \
                                             (0, 200, 230), (200, 0, 200)
 PURPLE = (150, 30, 110)
+GREY = (140, 140, 140)
 
 
 def rect(img, b, color, thickness):
@@ -146,6 +149,12 @@ def save_review_images(review, result, out_dir, tag):
     for b, v in zip(review["column_digits"], result["tanksInColumns"]):
         rect(board, b, ORANGE, 4)
         label(board, v, b[0] + 5, b[1] - 15, ORANGE)
+    if review.get("content_box"):                       # stars are searched only outside this box
+        x0, y0, x1, y1 = review["content_box"]
+        rect(board, (x0, y0, x1 - x0, y1 - y0), YELLOW, 2)
+    for b in review.get("rejected_stars", []):          # star candidates inside the box
+        rect(board, b, GREY, 5)
+        cv2.line(board, (b[0], b[1]), (b[0] + b[2], b[1] + b[3]), GREY, 4)
     for b in review["stars"]:
         rect(board, b, YELLOW, 5)
     for b in review["filename_digits"]:

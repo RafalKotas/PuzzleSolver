@@ -27,6 +27,8 @@ from processors.architect.logiMix.ocr_digits import (
     ocr_left_digits
 )
 
+from processors.architect.logiMix.ocr_stars import content_box, split_stars_by_box
+
 from processors.architect.logiMix.ocr_board import (
     find_architect_cells,
     sort_cells_into_grid,
@@ -124,8 +126,10 @@ def process_architect_logi_mix(path, debug=True):
         os.path.join(output_dir, "STEP_15_digit_bboxes.png")
     )
 
-    # Step 15: Detect difficulty stars
+    # Step 15: Detect difficulty stars – only outside the box around the grid, the clues and the ID
     stars = filter_star_components(rot_components, rotated_filename_components)
+    content = content_box(bbox, top_digits, left_digits, digits_sorted)
+    stars, rejected_stars = split_stars_by_box(stars, content)
     difficulty = len(stars)
 
     debug_stars_bbox(
@@ -204,17 +208,19 @@ def process_architect_logi_mix(path, debug=True):
         "puzzle_id": puzzle_id,
         # Data for the review tools (tools/architect); not written to the puzzle JSON.
         "review": review_data(rotated_bin_img_cleaned, digits_sorted, stars, top_digits, left_digits,
-                              (region_left, region_top), grid, house_results),
+                              (region_left, region_top), grid, house_results, content, rejected_stars),
     }
 
     return result
 
 
-def review_data(image, filename_digits, stars, top_digits, left_digits, offset, grid, house_results):
+def review_data(image, filename_digits, stars, top_digits, left_digits, offset, grid, house_results,
+                content=None, rejected_stars=()):
     """
         Boxes of everything that was read, in the coordinates of the rotated image,
         so a review tool can draw them: filename digits, stars, clue digits (sorted
-        the same way as tanksInColumns / tanksInRows), cells and houses.
+        the same way as tanksInColumns / tanksInRows), cells and houses, the box
+        around the puzzle content and the star candidates rejected inside it.
     """
     ox, oy = offset
 
@@ -239,4 +245,6 @@ def review_data(image, filename_digits, stars, top_digits, left_digits, offset, 
         "cells": [[box(c["bbox"], ox, oy) for c in row] for row in grid],
         "synthetic_cells": [box(c["bbox"], ox, oy) for row in grid for c in row if c.get("synthetic")],
         "houses": houses,
+        "content_box": None if content is None else tuple(int(v) for v in content),   # (x0, y0, x1, y1)
+        "rejected_stars": [box(s["bbox"]) for s in rejected_stars],
     }
