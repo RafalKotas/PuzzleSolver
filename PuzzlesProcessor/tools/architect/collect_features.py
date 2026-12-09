@@ -8,7 +8,7 @@ For every scan:
     clues, their sums, number of houses, length of every grid row,
   - saves review images (black ink on white paper):
         <tag>_board.jpg     whole puzzle with everything that was read drawn on it:
-                            cells (blue), houses (green), row clues (red) and column
+                            cells (blue; reconstructed cells purple), houses (green), row clues (red) and column
                             clues (orange) with the read value, stars (yellow),
                             filename characters (magenta)
         <tag>_stars.png     stars area, enlarged
@@ -50,7 +50,7 @@ DATA_ROOT = os.path.join("data", "architect")
 SOURCES = ("logiMix",)
 OUT_DIR = os.path.join("review", "architect")
 DETECTED_CSV = "architect_features_detected.csv"
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 
 BOARD_MAX_SIDE = 1400       # px – longer side of <tag>_board.jpg
 CROP_MARGIN = 25            # px around the stars / filename boxes
@@ -58,7 +58,7 @@ CROP_SCALE = 2              # enlargement of the stars / filename crops
 
 CSV_COLUMNS = ["source", "year", "month", "puzzle_no", "difficulty", "filename", "height", "width",
                "row_clues", "column_clues", "row_sum", "column_sum", "houses", "grid_row_lengths",
-               "error", "path"]
+               "synthetic_cells", "error", "path"]
 
 
 # ---------------------------------------------------------------------------
@@ -83,6 +83,7 @@ def puzzle_tag(it):
 
 BLUE, GREEN, RED, ORANGE, YELLOW, MAGENTA = (220, 120, 0), (0, 170, 0), (0, 0, 230), (0, 140, 255), \
                                             (0, 200, 230), (200, 0, 200)
+PURPLE = (150, 30, 110)
 
 
 def rect(img, b, color, thickness):
@@ -135,6 +136,8 @@ def save_review_images(review, result, out_dir, tag):
     for row in review["cells"]:
         for b in row:
             rect(board, b, BLUE, 3)
+    for b in review.get("synthetic_cells", []):          # reconstructed by complete_grid
+        rect(board, b, PURPLE, 6)
     for b in review["houses"]:
         rect(board, b, GREEN, 6)
     for b, v in zip(review["row_digits"], result["tanksInRows"]):
@@ -169,7 +172,7 @@ def detect_one(path, tag, out_dir):
     entry = {"version": CACHE_VERSION, "mtime": os.path.getmtime(path), "error": None,
              "difficulty": None, "filename": None, "height": None, "width": None,
              "row_clues": None, "column_clues": None, "houses": None, "grid_row_lengths": None,
-             "board": None, "images": {}}
+             "synthetic_cells": None, "board": None, "images": {}}
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             r = process_architect_logi_mix(path, debug=False)
@@ -185,6 +188,7 @@ def detect_one(path, tag, out_dir):
         review = r.get("review")
         if review is not None:
             entry["grid_row_lengths"] = [len(row) for row in review["cells"]]
+            entry["synthetic_cells"] = len(review.get("synthetic_cells", []))
             entry["images"] = save_review_images(review, r, out_dir, tag)
         else:
             entry["error"] = "no 'review' key in the pipeline result - update processors/architect/logiMix/pipeline.py"
@@ -234,7 +238,7 @@ def write_detected_csv(items, cache, out_dir):
                         clues_text(rows), clues_text(cols),
                         "" if rows is None else sum(rows), "" if cols is None else sum(cols),
                         e.get("houses"), clues_text(e.get("grid_row_lengths")),
-                        e.get("error"), it["path"]])
+                        e.get("synthetic_cells"), e.get("error"), it["path"]])
     return path
 
 

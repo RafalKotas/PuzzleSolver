@@ -30,6 +30,7 @@ from processors.architect.logiMix.ocr_digits import (
 from processors.architect.logiMix.ocr_board import (
     find_architect_cells,
     sort_cells_into_grid,
+    complete_grid,
     detect_houses_in_backgrounds,
     find_cell_backgrounds,
     attach_backgrounds_to_grid,
@@ -149,7 +150,8 @@ def process_architect_logi_mix(path, debug=True):
     )
 
     # Step 17: Sort cells into grid
-    grid = sort_cells_into_grid(cells)
+    # complete_grid replaces sort_cells_into_grid: also reconstructs cells hidden by broken grid lines
+    grid = complete_grid(cells, region.shape)
 
     if debug:
         debug_grid_numbering(region, grid, os.path.join(output_dir, "step18_grid_numbering.png"))
@@ -235,5 +237,6 @@ def review_data(image, filename_digits, stars, top_digits, left_digits, offset, 
         "column_digits": [box(d["bbox"]) for d in sorted(top_digits, key=lambda d: d["bbox"][0])],
         "row_digits": [box(d["bbox"]) for d in sorted(left_digits, key=lambda d: d["bbox"][1])],
         "cells": [[box(c["bbox"], ox, oy) for c in row] for row in grid],
+        "synthetic_cells": [box(c["bbox"], ox, oy) for row in grid for c in row if c.get("synthetic")],
         "houses": houses,
     }

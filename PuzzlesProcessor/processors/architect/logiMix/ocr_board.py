@@ -83,6 +83,11 @@ def find_cell_backgrounds(inv, min_size=100, max_size=130):
 def attach_backgrounds_to_grid(grid, backgrounds):
     for row in grid:
         for cell in row:
+            if cell.get("synthetic"):
+                # reconstructed cell (complete_grid): its background is its own box
+                cell["background"] = {"bbox": cell["bbox"], "centroid": cell["centroid"], "label": None}
+                continue
+
             cx, cy = cell["centroid"]
 
             best = None
@@ -146,6 +151,137 @@ def sort_cells_into_grid(cells):
         grid.append(flat)
 
     return grid
+
+# ---------------------------------------------------------------------------
+# Grid completion (cells hidden by broken grid lines)
+# ---------------------------------------------------------------------------
+
+LATTICE_MAX_RESIDUAL = 0.25     # of the pitch: cells further from the fitted lattice are outliers
+SYNTHETIC_SHRINK = 0.06         # of the cell size, cut from every side of a reconstructed cell
+
+
+def estimate_pitch(cells, axis, size):
+    """
+        Distance between centres of neighbouring cells along x (axis 0) or y (axis 1):
+        median of the gaps between cells in the same row / column that are 0.6–1.6
+        cell sizes apart. None if there are no such pairs.
+    """
+    other = 1 - axis
+    gaps = []
+    for a in cells:
+        for b in cells:
+            d = b["centroid"][axis] - a["centroid"][axis]
+            if 0.6 * size <= d <= 1.6 * size and abs(b["centroid"][other] - a["centroid"][other]) < 0.5 * size:
+                gaps.append(d)
+    return float(np.median(gaps)) if gaps else None
+
+
+def fit_lattice(cells, idx):
+    """
+        Least squares fit of an (affine) lattice to the cell centres:
+            cx = x0 + px * c + sx * r
+            cy = y0 + py * r + sy * c
+        sx, sy absorb a small remaining tilt / shear of the scan.
+        idx: list of (r, c) for the cells. Returns (coef_x, coef_y) = ([x0, px, sx], [y0, py, sy]).
+    """
+    A = np.array([[1.0, c, r] for r, c in idx])
+    cx = np.array([cell["centroid"][0] for cell in cells], dtype=float)
+    cy = np.array([cell["centroid"][1] for cell in cells], dtype=float)
+    coef_x = np.linalg.lstsq(A, cx, rcond=None)[0]
+    coef_y = np.linalg.lstsq(np.array([[1.0, r, c] for r, c in idx]), cy, rcond=None)[0]
+    return coef_x, coef_y
+
+
+def lattice_centre(coef_x, coef_y, r, c):
+    return (coef_x[0] + coef_x[1] * c + coef_x[2] * r,
+            coef_y[0] + coef_y[1] * r + coef_y[2] * c)
+
+
+def lattice_index(coef_x, coef_y, cx, cy):
+    """(r, c) of the lattice position nearest to the point (inverse of lattice_centre)."""
+    M = np.array([[coef_x[2], coef_x[1]], [coef_y[1], coef_y[2]]])     # [r, c] -> offsets
+    r, c = np.linalg.solve(M, np.array([cx - coef_x[0], cy - coef_y[0]]))
+    return int(round(r)), int(round(c))
+
+
+def complete_grid(cells, region_shape):
+    """
+        Builds the grid (rows of cells) from the detected cells and reconstructs the
+        cells that were not detected (a broken grid line merges them with neighbours
+        into one irregular white area, so they fail the size filter).
+
+        1. pitch (distance between neighbouring cell centres) from the detected cells,
+        2. every cell gets (r, c) from its position in the region (the region starts at
+           the outer grid frame),
+        3. a lattice is fitted to all cell centres (fit_lattice, least squares), cells far
+           from it are dropped as outliers, the indices are recomputed and the lattice
+           refitted,
+        4. number of rows / columns = region size / pitch,
+        5. every position without a detected cell gets a reconstructed cell: centre from
+           the lattice, size = median size of the detected cells, shrunk by
+           SYNTHETIC_SHRINK so no grid line gets into it ("synthetic": True).
+
+        Same idea as constructing the 4th corner of a cell from two of its sides, but
+        using all cells at once, so a single crooked line or corner does not shift it.
+    """
+    if not cells:
+        return []
+    H_img, W_img = region_shape[:2]
+    normal = [c for c in cells if c.get("parts", 1) == 1] or cells
+    cw = float(np.median([c["bbox"][2] for c in normal]))
+    ch = float(np.median([c["bbox"][3] for c in normal]))
+    size = max(cw, ch)
+    px = estimate_pitch(normal, 0, size) or cw + 6
+    py = estimate_pitch(normal, 1, size) or ch + 6
+
+    # first indices: the region starts at the outer frame line
+    idx = [(int(round((c["centroid"][1] - py / 2) / py)), int(round((c["centroid"][0] - px / 2) / px)))
+           for c in cells]
+    used = list(range(len(cells)))
+    for _ in range(3):
+        coef_x, coef_y = fit_lattice([cells[i] for i in used], [idx[i] for i in used])
+        idx = [lattice_index(coef_x, coef_y, *c["centroid"]) for c in cells]
+        pitch = min(coef_x[1], coef_y[1])
+        used = [i for i, c in enumerate(cells)
+                if np.hypot(*(np.array(c["centroid"]) - lattice_centre(coef_x, coef_y, *idx[i])))
+                <= LATTICE_MAX_RESIDUAL * pitch]
+        if len(used) < 3:
+            used = list(range(len(cells)))
+            break
+    coef_x, coef_y = fit_lattice([cells[i] for i in used], [idx[i] for i in used])
+
+    # grid size from the frame (region) and the pitch, at least what was detected
+    rows = max(int(round(H_img / coef_y[1])), max(idx[i][0] for i in used) + 1)
+    cols = max(int(round(W_img / coef_x[1])), max(idx[i][1] for i in used) + 1)
+
+    # one detected cell per position: the one nearest to the lattice
+    best = {}
+    for i in used:
+        r, c = idx[i]
+        if not (0 <= r < rows and 0 <= c < cols):
+            continue
+        d = np.hypot(*(np.array(cells[i]["centroid"]) - lattice_centre(coef_x, coef_y, r, c)))
+        if (r, c) not in best or d < best[(r, c)][0]:
+            best[(r, c)] = (d, cells[i])
+
+    sw, sh = cw * (1 - 2 * SYNTHETIC_SHRINK), ch * (1 - 2 * SYNTHETIC_SHRINK)
+    grid = []
+    for r in range(rows):
+        row = []
+        for c in range(cols):
+            if (r, c) in best:
+                row.append(best[(r, c)][1])
+                continue
+            mx, my = lattice_centre(coef_x, coef_y, r, c)
+            x0 = int(max(0, round(mx - sw / 2)))
+            y0 = int(max(0, round(my - sh / 2)))
+            x1 = int(min(W_img, round(mx + sw / 2)))
+            y1 = int(min(H_img, round(my + sh / 2)))
+            row.append({"bbox": (x0, y0, x1 - x0, y1 - y0), "centroid": np.array([mx, my]),
+                        "area": (x1 - x0) * (y1 - y0), "label": None, "parts": 0, "synthetic": True})
+        grid.append(row)
+    return grid
+
 
 def compute_white_coverage(cell_img):
     """

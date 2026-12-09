@@ -183,6 +183,9 @@ def diagnostics(d):
         notes.append(f"row clues {nr} ≠ height {h}")
     if w is not None and nc != w:
         notes.append(f"column clues {nc} ≠ width {w}")
+    synthetic = to_int(d.get("synthetic_cells"))
+    if synthetic:
+        notes.append(f"{synthetic} reconstructed cells (broken grid lines)")
     lengths = set(clue_list(d.get("grid_row_lengths")))
     if len(lengths) > 1:
         notes.append(f"grid rows of different length {sorted(lengths)}")
@@ -351,7 +354,7 @@ def card(k, m, d, entry, ok, failed, review_dir, notes):
         f"<div class='lbl'>board (H = house)</div><pre>{e(board_txt)}</pre>"
         f"<div class='lbl'>stars → difficulty</div>{img('stars', 'small')}"
         f"<div class='lbl'>ID → filename</div>{img('id', 'small')}</div>"
-        f"<div><div class='lbl'>board: cells blue, houses green, row clues red, column clues orange, "
+        f"<div><div class='lbl'>board: cells blue (reconstructed purple), houses green, row clues red, column clues orange, "
         f"stars yellow, filename magenta</div>{img('board', 'board')}</div></div>")
 
 
