@@ -9,7 +9,7 @@ For every scan:
   - saves review images (black ink on white paper):
         <tag>_board.jpg     whole puzzle with everything that was read drawn on it:
                             cells (blue; reconstructed cells purple), houses (green), row clues (red) and column
-                            clues (orange) with the read value, stars (yellow),
+                            clues (orange) with the read value, stars (yellow, with w x h),
                             the box outside which stars are searched (thin yellow),
                             star candidates rejected inside it (grey, crossed),
                             filename characters (magenta)
@@ -52,7 +52,7 @@ DATA_ROOT = os.path.join("data", "architect")
 SOURCES = ("logiMix",)
 OUT_DIR = os.path.join("review", "architect")
 DETECTED_CSV = "architect_features_detected.csv"
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 
 BOARD_MAX_SIDE = 1400       # px – longer side of <tag>_board.jpg
 CROP_MARGIN = 25            # px around the stars / filename boxes
@@ -157,6 +157,7 @@ def save_review_images(review, result, out_dir, tag):
         cv2.line(board, (b[0], b[1]), (b[0] + b[2], b[1] + b[3]), GREY, 4)
     for b in review["stars"]:
         rect(board, b, YELLOW, 5)
+        label(board, f"{b[2]}x{b[3]}", b[0], b[1] + b[3] + 45, YELLOW, scale=1.1, thickness=3)
     for b in review["filename_digits"]:
         rect(board, b, MAGENTA, 4)
 

@@ -8,7 +8,6 @@ from processors.common.logiMix.common_preprocessing import (
 from processors.common.utils import detect_puzzle_type_from_path
 from processors.common.logiMix.pre_pipeline import run_logi_mix_pre_pipeline
 from processors.common.ocr_digits_common import recognize_filename_digits
-from processors.common.logiMix.ocr_difficulty import filter_star_components
 
 
 from processors.architect.logiMix.debug import (
@@ -27,7 +26,7 @@ from processors.architect.logiMix.ocr_digits import (
     ocr_left_digits
 )
 
-from processors.architect.logiMix.ocr_stars import content_box, split_stars_by_box
+from processors.architect.logiMix.ocr_stars import content_box, find_stars
 
 from processors.architect.logiMix.ocr_board import (
     find_architect_cells,
@@ -126,10 +125,10 @@ def process_architect_logi_mix(path, debug=True):
         os.path.join(output_dir, "STEP_15_digit_bboxes.png")
     )
 
-    # Step 15: Detect difficulty stars – only outside the box around the grid, the clues and the ID
-    stars = filter_star_components(rot_components, rotated_filename_components)
+    # Step 15: Detect difficulty stars – only outside the box around the grid, the clues and the ID;
+    # pieces of a broken star are merged first (find_stars)
     content = content_box(bbox, top_digits, left_digits, digits_sorted)
-    stars, rejected_stars = split_stars_by_box(stars, content)
+    stars, rejected_stars = find_stars(rot_components, rotated_filename_components, content)
     difficulty = len(stars)
 
     debug_stars_bbox(
