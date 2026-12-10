@@ -7,8 +7,8 @@ from processors.common.ocr_digits_common import (
     distinguish_3_5
 )
 
-# 6 -> min_w=25, max_w=60, min_h=90, max_h=100
-# others -> min_w=20, max_w=45, min_h=70, max_h=80
+# Size limits come from get_architect_params in pipeline.py
+# (measured clue digits: "6" puzzles 29-56 x 98-101 px, others 23-48 x 74-76 px).
 def filter_digit_components(components, min_w=20, max_w=60, min_h=70, max_h=100):
     digits = []
     for comp in components:
@@ -21,10 +21,16 @@ def filter_digit_components(components, min_w=20, max_w=60, min_h=70, max_h=100)
 # neighbouring clues are one cell apart (~110-150 px).
 MERGE_MAX_CENTROID_DISTANCE = 70
 
-def split_digits(digits, region_left, region_top):
+# A clue number lies right next to the grid: at most this many px between the number
+# (all its digits) and the grid. Further components (e.g. pieces of a star that pass the
+# wider digit size filter) are not clues.
+CLUE_MAX_GAP = 100
+
+def split_digits(digits, region_left, region_top, max_gap=CLUE_MAX_GAP):
     """
-    Splits clue digits into column clues (above the grid) and row clues (left of it)
-    and joins digits of two-digit numbers (see merge_close_digits).
+    Splits clue digits into column clues (above the grid) and row clues (left of it),
+    joins digits of two-digit numbers (see merge_close_digits) and keeps only the
+    numbers at most max_gap px from the grid.
     """
     top_digits = []
     left_digits = []
@@ -37,7 +43,11 @@ def split_digits(digits, region_left, region_top):
         elif x < region_left:
             left_digits.append(d)
 
-    return merge_close_digits(top_digits), merge_close_digits(left_digits)
+    top = [c for c in merge_close_digits(top_digits)
+           if region_top - (c["bbox"][1] + c["bbox"][3]) <= max_gap]
+    left = [c for c in merge_close_digits(left_digits)
+            if region_left - (c["bbox"][0] + c["bbox"][2]) <= max_gap]
+    return top, left
 
 def bbox_center(bbox):
     x, y, w, h = bbox

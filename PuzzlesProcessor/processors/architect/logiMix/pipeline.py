@@ -39,12 +39,16 @@ from processors.architect.logiMix.ocr_board import (
 )
 
 def get_architect_params(puzzle_id):
-    # tanksInRows / tanksInColumns digits sizes ranges
+    # tanksInRows / tanksInColumns digits sizes ranges.
+    # Measured clue digits: "6" puzzles 1: ~30 x 100, others ~55 x 98-101 px;
+    # other puzzles 1: ~24 x 75, others 41-48 x 74-76 px. The limits leave a margin for
+    # the rotation (nearest neighbour) and thicker / thinner print; components far from
+    # the grid are dropped in split_digits (CLUE_MAX_GAP), so wider limits are safe.
     if puzzle_id in ["6", "6_edited"]:
-        digit_min_w = 25
-        digit_max_w = 60
-        digit_min_h = 90
-        digit_max_h = 100
+        digit_min_w = 22
+        digit_max_w = 70
+        digit_min_h = 85
+        digit_max_h = 115
 
         cell_min_size = 120
         cell_max_size = 155
@@ -52,10 +56,10 @@ def get_architect_params(puzzle_id):
         bg_min_size = 120
         bg_max_size = 155
     else:
-        digit_min_w = 20
-        digit_max_w = 45
-        digit_min_h = 70
-        digit_max_h = 80
+        digit_min_w = 18
+        digit_max_w = 58
+        digit_min_h = 65
+        digit_max_h = 90
 
         cell_min_size = 100
         cell_max_size = 130
