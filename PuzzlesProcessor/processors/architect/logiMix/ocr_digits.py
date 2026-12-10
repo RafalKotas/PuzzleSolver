@@ -1,5 +1,5 @@
 import numpy as np
-from processors.common.ocr_digits_common import get_inner_black_components
+from processors.common.ocr_digits_common import get_inner_black_components, distinguish_3_5
 
 # Size limits come from get_architect_params in pipeline.py
 # (measured clue digits: "6" puzzles 29-56 x 98-101 px, others 23-48 x 74-76 px).
@@ -133,11 +133,10 @@ def middle_strokes(img, band=MIDDLE_BAND):
 # ink in one pixel row or column, at least MIN_STROKE px long.
 #
 # a)   >= 3 strokes on the middle vertical line:              2, 3, 5, 6, 8, 9
-#   aa)  < TWO_RUNS_MIN of the rows have 2 runs:               2, 5
-#     aaa) longest unbroken series of rows with 1 run >= ONE_RUN_SERIES_MIN of the height -> 2
-#     aab) otherwise                                           -> 5
-#   ab)  >= TWO_RUNS_MIN of the rows have 2 runs:              3, 6, 8, 9   (by the holes)
-#          0 holes -> 3, 2 holes -> 8, 1 hole -> 6 (hole centre in the lower half) / 9
+#   a1)  rows with exactly 1 run, counted from the bottom up without a break,
+#        >= TWO_BOTTOM_MIN of the height (bar + diagonal of 2)            -> 2
+#   a2)  the rest by the holes: 2 -> 8, 1 -> 6 (hole centre in the lower half) / 9,
+#        0 -> 3 / 5 (distinguish_3_5: pieces of ink in the right half; TODO own rule)
 # b)   < 3 strokes on the middle vertical line:               0, 1, 4, 7
 #   ba)  width < ONE_MAX_WIDTH                                 -> 1
 #   bb)  otherwise:                                            0, 4, 7
@@ -149,8 +148,9 @@ def middle_strokes(img, band=MIDDLE_BAND):
 #       bbbb) otherwise                                        -> 0
 
 MIDDLE_STROKES_MIN = 3        # a / b
-TWO_RUNS_MIN = 0.30           # aa / ab: part of the rows with exactly 2 runs
-ONE_RUN_SERIES_MIN = 0.60     # aaa / aab: unbroken series of 1-run rows, part of the height
+ROW_MIN_RUN = 3               # px: shorter pieces of ink in a row (bumps on an edge) are ignored
+SERIES_TOLERANCE = 2          # rows that may break a series counted from the bottom
+TWO_BOTTOM_MIN = 0.50         # a1: part of the height
 ONE_MAX_WIDTH = 35            # ba: px
 SEVEN_NARROW_MIN = 0.80       # bba: part of the rows
 SEVEN_NARROW_WIDTH = 0.30     # bba: run shorter than this part of the width
@@ -166,27 +166,25 @@ def runs_in_line(line, min_stroke=MIN_STROKE):
     return [int(e - s) for s, e in zip(starts, ends) if e - s >= min_stroke]
 
 
-def row_runs(img):
+def row_runs(img, min_stroke=ROW_MIN_RUN):
     """Run lengths of every row, top to bottom."""
-    return [runs_in_line(img[y, :]) for y in range(img.shape[0])]
+    return [runs_in_line(img[y, :], min_stroke) for y in range(img.shape[0])]
 
 
-def longest_series(flags):
-    """Length of the longest unbroken series of True."""
-    best = cur = 0
-    for f in flags:
-        cur = cur + 1 if f else 0
-        best = max(best, cur)
-    return best
-
-
-def series_from_bottom(flags):
-    """Length of the unbroken series of True counted from the last row up."""
-    n = 0
+def series_from_bottom(flags, tolerance=SERIES_TOLERANCE):
+    """
+    Number of True rows counted from the last row up, until more than `tolerance`
+    False rows were met (a few odd rows, e.g. a bump on the edge of a bar, do not
+    end the series; they are not counted).
+    """
+    n = misses = 0
     for f in reversed(flags):
-        if not f:
-            break
-        n += 1
+        if f:
+            n += 1
+        else:
+            misses += 1
+            if misses > tolerance:
+                break
     return n
 
 
@@ -198,7 +196,7 @@ def digit_features(img):
         "w": w, "h": h,
         "middle_strokes": middle_strokes(img),
         "two_runs": sum(len(r) == 2 for r in runs) / h,
-        "one_run_series": longest_series([len(r) == 1 for r in runs]) / h,
+        "one_run_bottom": series_from_bottom([len(r) == 1 for r in runs]) / h,
         "seven_narrow": sum(len(r) == 1 and r[0] < SEVEN_NARROW_WIDTH * w for r in runs) / h,
         "four_stem": series_from_bottom([len(r) == 1 and r[0] < FOUR_STEM_WIDTH * w for r in runs]) / h,
     }
@@ -214,20 +212,19 @@ def classify_architect_digit(img):
 
     # a) 3 strokes on the middle vertical line: 2, 3, 5, 6, 8, 9
     if f["middle_strokes"] >= MIDDLE_STROKES_MIN:
-        # aa) few rows with two runs: 2, 5
-        if f["two_runs"] < TWO_RUNS_MIN:
-            # aaa) long unbroken series of one-run rows: 2 (diagonal + bars), else 5
-            return 2 if f["one_run_series"] >= ONE_RUN_SERIES_MIN else 5
+        # a1) from the bottom up only one run per row for half of the height: 2
+        if f["one_run_bottom"] >= TWO_BOTTOM_MIN:
+            return 2
 
-        # ab) 3, 6, 8, 9 - by the holes
+        # a2) 3, 5, 6, 8, 9 - by the holes
         holes = get_inner_black_components(img)
-        if len(holes) == 0:
-            return 3
         if len(holes) >= 2:
             return 8
-        c = holes[0]
-        cy = (c["y_min"] + c["y_max"]) / 2
-        return 6 if cy > h * 0.5 else 9
+        if len(holes) == 1:
+            c = holes[0]
+            cy = (c["y_min"] + c["y_max"]) / 2
+            return 6 if cy > h * 0.5 else 9
+        return distinguish_3_5(img)
 
     # b) fewer strokes on the middle vertical line: 0, 1, 4, 7
     # ba) narrow: 1
