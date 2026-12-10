@@ -117,7 +117,9 @@ def process_architect_logi_mix(path, debug=True):
         min_h=params["digit_min_h"],
         max_h=params["digit_max_h"],
     )
-    top_digits, left_digits = split_digits(digit_components, region_left, region_top)
+    region_right, region_bottom = bbox[0] + bbox[2], bbox[1] + bbox[3]
+    top_digits, left_digits = split_digits(digit_components, region_left, region_top,
+                                           region_right, region_bottom)
 
     tanks_in_columns = ocr_top_digits(rotated_bin_img_cleaned, top_digits)
     tanks_in_rows = ocr_left_digits(rotated_bin_img_cleaned, left_digits)

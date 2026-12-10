@@ -5,11 +5,6 @@ can never be counted as a star (v4); pieces of a broken star are merged into
 one star before the size filter (v5, as in nonogram ocr_misc).
 """
 
-# A clue number is at most this far (px) from the grid; components further away
-# (e.g. a piece of a star that passed the digit size filter) do not extend the box.
-CLUE_MAX_GAP = 100
-
-
 def union_box(boxes):
     """(x0, y0, x1, y1) around all (x, y, w, h) boxes; None for no boxes."""
     boxes = list(boxes)
@@ -19,26 +14,22 @@ def union_box(boxes):
             max(b[0] + b[2] for b in boxes), max(b[1] + b[3] for b in boxes))
 
 
-def content_box(grid_bbox, top_digits, left_digits, filename_components, max_gap=CLUE_MAX_GAP):
+def content_box(grid_bbox, top_digits, left_digits, filename_components):
     """
         Box (x0, y0, x1, y1) around the puzzle content, in rotated image coordinates:
-          - the grid (largest component),
-          - the column clues above it and the row clues left of it, only those
-            at most max_gap px from the grid,
-          - the filename (ID) characters.
+          x0 = leftmost pixel of the row clues      (grid left edge if there are none),
+          y0 = topmost pixel of the column clues    (grid top edge if there are none),
+          x1 = rightmost pixel of the grid,
+          y1 = bottom pixel of the filename (ID)    (grid bottom edge if not found).
+        The clues come from split_digits, which keeps only numbers right next to the
+        grid (within its rows / columns), so pieces of the stars do not extend the box.
     """
     gx, gy, gw, gh = grid_bbox
-    boxes = [tuple(grid_bbox)]
-    for d in top_digits:
-        x, y, w, h = d["bbox"]
-        if gy - (y + h) <= max_gap:
-            boxes.append((x, y, w, h))
-    for d in left_digits:
-        x, y, w, h = d["bbox"]
-        if gx - (x + w) <= max_gap:
-            boxes.append((x, y, w, h))
-    boxes += [tuple(c["bbox"]) for c in filename_components]
-    return union_box(boxes)
+    x0 = min([d["bbox"][0] for d in left_digits] + [gx])
+    y0 = min([d["bbox"][1] for d in top_digits] + [gy])
+    x1 = gx + gw
+    y1 = max([c["bbox"][1] + c["bbox"][3] for c in filename_components] + [gy + gh])
+    return int(x0), int(y0), int(x1), int(y1)
 
 
 def split_stars_by_box(stars, box):

@@ -26,11 +26,17 @@ MERGE_MAX_CENTROID_DISTANCE = 70
 # wider digit size filter) are not clues.
 CLUE_MAX_GAP = 100
 
-def split_digits(digits, region_left, region_top, max_gap=CLUE_MAX_GAP):
+def split_digits(digits, region_left, region_top, region_right=None, region_bottom=None,
+                 max_gap=CLUE_MAX_GAP):
     """
     Splits clue digits into column clues (above the grid) and row clues (left of it),
-    joins digits of two-digit numbers (see merge_close_digits) and keeps only the
-    numbers at most max_gap px from the grid.
+    joins digits of two-digit numbers (see merge_close_digits) and keeps only real clues:
+      - column clues: centre between the left and right edge of the grid,
+        at most max_gap px above it,
+      - row clues: centre between the top and bottom edge of the grid,
+        at most max_gap px left of it.
+    So pieces of the stars (top left, outside the grid columns) are never clues.
+    region_right / region_bottom = None: no check in that direction (old behaviour).
     """
     top_digits = []
     left_digits = []
@@ -43,10 +49,15 @@ def split_digits(digits, region_left, region_top, max_gap=CLUE_MAX_GAP):
         elif x < region_left:
             left_digits.append(d)
 
+    def inside(v, lo, hi):
+        return lo <= v and (hi is None or v <= hi)
+
     top = [c for c in merge_close_digits(top_digits)
-           if region_top - (c["bbox"][1] + c["bbox"][3]) <= max_gap]
+           if region_top - (c["bbox"][1] + c["bbox"][3]) <= max_gap
+           and inside(c["bbox"][0] + c["bbox"][2] / 2, region_left, region_right)]
     left = [c for c in merge_close_digits(left_digits)
-            if region_left - (c["bbox"][0] + c["bbox"][2]) <= max_gap]
+            if region_left - (c["bbox"][0] + c["bbox"][2]) <= max_gap
+            and inside(c["bbox"][1] + c["bbox"][3] / 2, region_top, region_bottom)]
     return top, left
 
 def bbox_center(bbox):
