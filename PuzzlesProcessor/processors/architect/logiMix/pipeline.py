@@ -38,6 +38,11 @@ from processors.architect.logiMix.ocr_board import (
     build_architect_board
 )
 
+# Filename: a digit narrower than this (px), i.e. at most 30 px wide, is 1.
+# Measured: 1 is ~23 px wide, the other digits 37-41 px (the old limit 22 let a 1
+# of 22-24 px through, and its vertical stem then made it a 4).
+FILENAME_ONE_WIDTH_LIMIT = 25
+
 def get_architect_params(puzzle_id):
     # tanksInRows / tanksInColumns digits sizes ranges.
     # Measured clue digits: "6" puzzles 1: ~30 x 100, others ~55 x 98-101 px;
@@ -95,7 +100,8 @@ def process_architect_logi_mix(path, debug=True):
     puzzle_id = pre["puzzle_id"]
 
     # FILENAME # 1st property
-    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "a")
+    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "a",
+                                         max_one_width=FILENAME_ONE_WIDTH_LIMIT)
 
     # Step 13: Identify the largest connected component in the rotated image.
     bbox, largest_mask = find_largest_component(rotated_bin_img_cleaned)
