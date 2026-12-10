@@ -132,6 +132,25 @@ def middle_strokes(img, band=MIDDLE_BAND):
     x1 = max(x0 + 1, int(round(w * band[1])))
     return int(np.median([count_strokes_in_column(img[:, x]) for x in range(x0, x1)]))
 
+# Rows of the digit (fractions of its height) where 6 has only its left stroke
+# (between the top arc and the lower loop), while 0 has both sides.
+SIX_BAND = (0.2, 0.3)
+# Part of those rows that must have exactly one ink run to call the digit 6.
+SIX_MIN_SINGLE = 0.5
+
+def is_six_by_single_stroke(img, band=SIX_BAND, min_single=SIX_MIN_SINGLE):
+    """
+    6 vs 0 (both have one hole): in the rows at 20-30% of the height a 6 has only
+    one ink run (its left stroke), a 0 has two (left and right side of the oval).
+    True if at least min_single of those rows have exactly one run.
+    """
+    h, w = img.shape
+    y0 = int(h * band[0])
+    y1 = max(y0 + 1, int(round(h * band[1])))
+    rows = range(y0, y1)
+    single = sum(1 for y in rows if count_strokes_in_column(img[y, :]) == 1)
+    return single >= min_single * len(rows)
+
 def classify_architect_digit(img):
     """
     Classifies an Architect digit using heuristic rules.
@@ -168,6 +187,11 @@ def classify_architect_digit(img):
 
         comp = inner[0]
         cy = (comp["y_min"] + comp["y_max"]) / 2
+
+        # 6 → only one stroke (the left one) at 20-30% of the height; checked before
+        #     the "large hole" rule, because the lower loop of 6 is often > 45% high
+        if is_six_by_single_stroke(img):
+            return 6
 
         # 0 → large hole
         if comp["height"] > h * 0.45:
