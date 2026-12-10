@@ -38,7 +38,7 @@ from processors.architect.logiMix.ocr_board import (
     build_architect_board
 )
 
-# Filename: a digit narrower than this (px), i.e. at most 30 px wide, is 1.
+# Filename: a digit narrower than this (px), i.e. at most 24 px wide, is 1.
 # Measured: 1 is ~23 px wide, the other digits 37-41 px (the old limit 22 let a 1
 # of 22-24 px through, and its vertical stem then made it a 4).
 FILENAME_ONE_WIDTH_LIMIT = 25
@@ -87,7 +87,7 @@ def get_architect_params(puzzle_id):
 def process_architect_logi_mix(path, debug=True):
     puzzle_type = detect_puzzle_type_from_path(path)
 
-    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug, pad_rotation=True)
+    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug, pad_rotation=True, clean_filename=True)
 
     rotated_bin_img_cleaned = pre["rotated_bin_img_cleaned"]
     rotated_filename_components = pre["rot_filename_components"]

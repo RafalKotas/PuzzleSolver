@@ -27,8 +27,42 @@ from processors.common.logiMix.ocr_filename import (
     save_individual_filename_digits
 )
 
-def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False):
+# clean_filename_group: a character lower than the text line by more than this part of the
+# typical character height, or lower than this part of it, is not a filename character.
+FILENAME_MAX_CENTRE_SHIFT = 0.5
+FILENAME_MIN_HEIGHT = 0.5
+
+
+def clean_filename_group(components, expected_count=6,
+                         max_shift=FILENAME_MAX_CENTRE_SHIFT, min_height=FILENAME_MIN_HEIGHT):
     """
+    Removes components that are not filename characters from the group found by
+    find_filename_group (e.g. a speck just below-left of the "a"):
+      - too small: height < min_height · median height of the group,
+      - off the text line: centre more than max_shift · median height above / below
+        the median centre of the group,
+    and if there are still more than expected_count, keeps the expected_count
+    rightmost ones (the ID ends at its right edge).
+    The "a" is lower than the digits, but only by ~1/4 of their height, so it stays.
+    """
+    if len(components) <= 1:
+        return list(components)
+    heights = sorted(c["bbox"][3] for c in components)
+    centres = sorted(c["bbox"][1] + c["bbox"][3] / 2 for c in components)
+    med_h = heights[len(heights) // 2]
+    med_cy = centres[len(centres) // 2]
+    kept = [c for c in components
+            if c["bbox"][3] >= min_height * med_h
+            and abs(c["bbox"][1] + c["bbox"][3] / 2 - med_cy) <= max_shift * med_h]
+    if len(kept) > expected_count:
+        kept = sorted(kept, key=lambda c: c["bbox"][0])[-expected_count:]
+    return kept
+
+
+def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False, clean_filename=False):
+    """
+    clean_filename=True: clean_filename_group removes specks / components off the text
+    line from the filename group (before the angle is computed and after the rotation).
     pad_rotation=True: rotate on an extended canvas (rotate_image(pad=True)), so the filename
     and other content near the scan border is not cut off; all later coordinates refer to the
     larger rotated image. False keeps the old behaviour for the puzzles that were not re-checked.
@@ -78,6 +112,8 @@ def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False)
     # Step 6–7: Group background components into the filename cluster (e.g., "x00001").
     # Debug bounding boxes to verify correct grouping.
     filename_components = find_filename_group(components, max_dist=50, expected_count=6)
+    if clean_filename:
+        filename_components = clean_filename_group(filename_components, expected_count=6)
     if debug:
         debug_filename_group(bin_img_cleaned, filename_components, output_dir + "/step6_filename_group.png")
 
@@ -120,6 +156,8 @@ def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False)
         )
 
     rot_filename_components = find_filename_group(rot_components, max_dist=50, expected_count=6)
+    if clean_filename:
+        rot_filename_components = clean_filename_group(rot_filename_components, expected_count=6)
     digits_sorted = sort_filename_digits(rot_filename_components)
     debug_filename_digits(rotated_bin_img_cleaned, digits_sorted, os.path.join(output_dir, "STEP_13_rotated_filename_digits.png"))
     extract_full_filename_crop(rotated_bin_img_cleaned, digits_sorted, output_dir)
