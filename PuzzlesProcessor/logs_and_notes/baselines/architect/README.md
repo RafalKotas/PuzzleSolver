@@ -30,5 +30,9 @@ Rules:
 
 | Version | Selection | Manual rows | Change | Any feature wrong |
 |---|---|---|---|---|
-| v0_start | all logiMix (638) | 478 | starting point: user's pipeline + split of merged cells | see NOTES |
+| v0_start | all logiMix (638) | 476 | starting point: user's pipeline + split of merged cells | 163 (34.2%) |
 | v1_merge_digits70 | all logiMix (638) | 476 | merge digits of two-digit clues (centre distance <= 70 px) | 144 (30.3%) |
+| v2_rotation_pad | all logiMix (639) | 476 | padded rotation (+ repaired / rescanned scans) | 126 (26.6%) |
+| v3_complete_grid | all logiMix (639) | 476 | complete the grid by a lattice fit (cells hidden by broken lines) | 111 (23.5%) |
+| v4_stars_outside_content | all logiMix (639) | 476 | stars only outside the grid / clues / ID box | 111 (23.5%) |
+| v5_star_merge | all logiMix (639) | 476 | merge pieces of broken stars | 110 (23.3%) |
