@@ -1,3 +1,4 @@
+import numpy as np
 from processors.common.ocr_digits_common import (
     count_top_white_lines,
     count_bottom_white_lines,
@@ -87,6 +88,29 @@ def sort_digits_top(digits):
 def sort_digits_left(digits):
     return sorted(digits, key=lambda d: d["bbox"][1])
 
+# Columns around the middle of the digit (fractions of its width) used to count the strokes.
+MIDDLE_BAND = (0.4, 0.6)
+# Ink runs shorter than this (px) are noise, not strokes.
+MIN_STROKE = 2
+
+def count_strokes_in_column(column, min_stroke=MIN_STROKE):
+    """Number of separate ink runs (255) in one pixel column, top to bottom."""
+    ink = np.concatenate(([0], (column == 255).astype(np.int8), [0]))
+    starts = np.flatnonzero(np.diff(ink) == 1)
+    ends = np.flatnonzero(np.diff(ink) == -1)
+    return int(np.sum(ends - starts >= min_stroke))
+
+def middle_strokes(img, band=MIDDLE_BAND):
+    """
+    How many horizontal strokes a vertical line through the middle of the digit
+    crosses: 7 -> 2 (top bar + diagonal), 3 / 5 / 2 -> 3 (top, middle, bottom).
+    Median over the columns of the middle band, so one odd column does not decide.
+    """
+    h, w = img.shape
+    x0 = int(w * band[0])
+    x1 = max(x0 + 1, int(round(w * band[1])))
+    return int(np.median([count_strokes_in_column(img[:, x]) for x in range(x0, x1)]))
+
 def classify_architect_digit(img):
     """
     Classifies an Architect digit using heuristic rules.
@@ -134,6 +158,11 @@ def classify_architect_digit(img):
 
         # 9 → hole located higher
         return 9
+
+    # 7 → a vertical line through the middle crosses at most 2 strokes
+    #     (top bar + diagonal); 3 and 5 have 3 (top, middle, bottom)
+    if middle_strokes(img) <= 2:
+        return 7
 
     # 3 vs 5 → special heuristic (right part of img, 1 or 2 white components)
     return distinguish_3_5(img)
