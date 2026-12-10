@@ -1,0 +1,57 @@
+Manual : logs_and_notes\architect_manual_features.csv
+Before : logs_and_notes\baselines\architect\v8_clues_in_grid_range\architect_features_detected.csv
+After  : logs_and_notes\baselines\architect\v9_filename_one\architect_features_detected.csv
+Compared puzzles (in all three): 472
+NOTE: before has 639 rows, after has 638 – only the common ones are compared.
+
+feature                               wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------------------------------
+difficulty                              0 (  0.0%)      0 (  0.0%)       0       0   same
+filename                               13 (  2.8%)      5 (  1.1%)       8       0   better
+height                                  0 (  0.0%)      0 (  0.0%)       0       0   same
+width                                   0 (  0.0%)      0 (  0.0%)       0       0   same
+rows_columns_sums_consistency          24 (  5.1%)     24 (  5.1%)       0       0   same
+rows_sums_houses_consistency           17 (  3.6%)     17 (  3.6%)       0       0   same
+columns_sums_houses_consistency        16 (  3.4%)     16 (  3.4%)       0       0   same
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 0
+  (none)
+
+=== FILENAME: BROKEN (right before, wrong now) – 0
+  (none)
+=== FILENAME: FIXED – 8
+  logiMix 2022/06/6_edited manual a06318  before a06348  after a06318
+  logiMix 2024/02/6        manual a06721  before a06724  after a06721
+  logiMix 2024/03/6_edited manual a06812  before a06842  after a06812
+  logiMix 2024/04/6_edited manual a06813  before a06843  after a06813
+  logiMix 2024/05/6_edited manual a06814  before a06844  after a06814
+  logiMix 2025/09/6        manual a07116  before a07416  after a07116
+  logiMix 2025/11/6        manual a07139  before a07439  after a07139
+  logiMix 2025/12/6        manual a07140  before a07440  after a07140
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
+
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: FIXED – 0
+  (none)
+
+=== ROWS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== ROWS_SUMS_HOUSES_CONSISTENCY: FIXED – 0
+  (none)
+
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: FIXED – 0
+  (none)

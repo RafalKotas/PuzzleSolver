@@ -41,6 +41,7 @@ import csv
 import io
 import json
 import os
+import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import cv2
@@ -218,11 +219,38 @@ def load_cache(path):
     return {}
 
 
-def save_cache(path, cache):
+SAVE_RETRIES = 10          # Windows: another program (IDE indexer, antivirus, search indexer,
+SAVE_RETRY_DELAY = 0.5     # cloud sync) may hold cache.json open for a moment
+
+
+def save_cache(path, cache, final=False):
+    """
+        Writes the cache to a .tmp file and replaces cache.json with it. On Windows the
+        replace fails while another program has cache.json open, so it is retried.
+        If it still fails: an intermediate save is skipped (the next one will try
+        again), the final save writes cache.json directly. Returns True when saved.
+    """
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cache, f, ensure_ascii=False, indent=0)
-    os.replace(tmp, path)
+    for _ in range(SAVE_RETRIES):
+        try:
+            os.replace(tmp, path)
+            return True
+        except PermissionError:
+            time.sleep(SAVE_RETRY_DELAY)
+    if not final:
+        print(f"\nWARNING: {path} is locked by another program - skipped this save, will retry later")
+        return False
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False, indent=0)
+        os.remove(tmp)
+        return True
+    except PermissionError:
+        raise SystemExit(f"Cannot write {path}: it is locked by another program (close it in the editor / "
+                         f"exclude review/ from indexing). The results are saved in {tmp} - rename it to "
+                         f"cache.json and run again with --no-run.")
 
 
 def is_fresh(entry, path, out_dir):
@@ -291,7 +319,7 @@ def main():
                 if done % 25 == 0:
                     save_cache(cache_path, cache)
         print()
-        save_cache(cache_path, cache)
+        save_cache(cache_path, cache, final=True)
 
     errors = [it["path"] for it in items if cache.get(it["path"], {}).get("error")]
     if errors:
