@@ -1,0 +1,320 @@
+Manual table : logs_and_notes\architect_manual_features.csv (478 rows)
+Detected     : logs_and_notes\baselines\architect\v14_two_tolerance5\architect_features_detected.csv (638 rows)
+Compared     : 472 puzzles (in both tables)
+
+SUMMARY (wrong / compared)
+  difficulty                        :    0  (  0.0%)
+  filename                          :    4  (  0.8%)
+  height                            :    0  (  0.0%)
+  width                             :    0  (  0.0%)
+  rows_columns_sums_consistency     :   15  (  3.2%)
+  rows_sums_houses_consistency      :   10  (  2.1%)
+  columns_sums_houses_consistency   :    8  (  1.7%)
+  pipeline errors                   :    0  (  0.0%)  - counted as wrong everywhere
+  puzzles with any feature wrong    :   19  (  4.0%)
+
+CONSISTENCY ON ALL DETECTED SCANS (no manual values needed): 638 scans
+  rows_columns_sums_consistency     :   18  (  2.8%)
+  rows_sums_houses_consistency      :   12  (  1.9%)
+  columns_sums_houses_consistency   :   11  (  1.7%)
+
+==============================================================================
+1. DIFFICULTY WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+2. FILENAME WRONG - 4 (0.8%)
+==============================================================================
+logiMix 2022/10/134      manual  a06429   detected  a05423   3:6->5, 6:9->3
+logiMix 2022/11/272      manual  a06449   detected  a03443   3:6->3, 6:9->3
+logiMix 2024/01/482      manual  a06719   detected  a05713   3:6->5, 6:9->3
+logiMix 2025/01/412      manual  a06979   detected  a06575   4:9->5, 6:9->5
+
+==============================================================================
+3. HEIGHT WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+4. WIDTH WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+5. ROWS_COLUMNS_SUMS_CONSISTENCY WRONG - 15 (3.2%)
+==============================================================================
+logiMix 2022/06/27_1_edited rows sum  70   columns sum  67   houses  67
+logiMix 2022/08/13_1_edited rows sum  39   columns sum  32   houses  39
+logiMix 2022/09/6_edited rows sum  34   columns sum  31   houses  31
+logiMix 2022/12/6        rows sum  31   columns sum  40   houses  31
+logiMix 2023/10/13_3_edited rows sum  42   columns sum  41   houses  39
+logiMix 2023/10/342      rows sum  61   columns sum  67   houses  67
+logiMix 2023/10/482      rows sum  66   columns sum  67   houses  67
+logiMix 2023/11/6_edited rows sum  34   columns sum  31   houses  31
+logiMix 2023/11/20_1_edited rows sum  59   columns sum  62   houses  59
+logiMix 2023/11/342      rows sum  67   columns sum  70   houses  67
+logiMix 2024/01/56_edited rows sum 156   columns sum 167   houses 167
+logiMix 2024/01/482      rows sum  64   columns sum  67   houses  67
+logiMix 2024/07/6        rows sum  31   columns sum  34   houses  31
+logiMix 2025/10/6        rows sum  31   columns sum  34   houses  31
+logiMix 2026/01/411      rows sum  64   columns sum  67   houses  67
+
+==============================================================================
+6. ROWS_SUMS_HOUSES_CONSISTENCY WRONG - 10 (2.1%)
+==============================================================================
+logiMix 2022/06/27_1_edited rows sum  70   columns sum  67   houses  67
+logiMix 2022/09/6_edited rows sum  34   columns sum  31   houses  31
+logiMix 2023/10/13_3_edited rows sum  42   columns sum  41   houses  39
+logiMix 2023/10/342      rows sum  61   columns sum  67   houses  67
+logiMix 2023/10/482      rows sum  66   columns sum  67   houses  67
+logiMix 2023/11/6_edited rows sum  34   columns sum  31   houses  31
+logiMix 2024/01/56_edited rows sum 156   columns sum 167   houses 167
+logiMix 2024/01/272      rows sum  66   columns sum  66   houses  65
+logiMix 2024/01/482      rows sum  64   columns sum  67   houses  67
+logiMix 2026/01/411      rows sum  64   columns sum  67   houses  67
+
+==============================================================================
+7. COLUMNS_SUMS_HOUSES_CONSISTENCY WRONG - 8 (1.7%)
+==============================================================================
+logiMix 2022/08/13_1_edited rows sum  39   columns sum  32   houses  39
+logiMix 2022/12/6        rows sum  31   columns sum  40   houses  31
+logiMix 2023/10/13_3_edited rows sum  42   columns sum  41   houses  39
+logiMix 2023/11/20_1_edited rows sum  59   columns sum  62   houses  59
+logiMix 2023/11/342      rows sum  67   columns sum  70   houses  67
+logiMix 2024/01/272      rows sum  66   columns sum  66   houses  65
+logiMix 2024/07/6        rows sum  31   columns sum  34   houses  31
+logiMix 2025/10/6        rows sum  31   columns sum  34   houses  31
+
+==============================================================================
+FILENAME CHARACTER CONFUSIONS (manual -> detected, same length only)
+==============================================================================
+  9->3: 3
+  6->5: 2
+  9->5: 2
+  6->3: 1
+
+==============================================================================
+DIAGNOSTICS - likely causes (40 compared puzzles)
+==============================================================================
+logiMix 2022/06/6_edited 3 reconstructed cells (broken grid lines)
+logiMix 2022/08/6_edited 3 reconstructed cells (broken grid lines)
+logiMix 2022/08/13_1_edited column clues 10 ≠ width 11
+logiMix 2022/08/13_4_edited 5 reconstructed cells (broken grid lines)
+logiMix 2022/08/20_1_edited 19 reconstructed cells (broken grid lines)
+logiMix 2022/08/34_1_edited 25 reconstructed cells (broken grid lines)
+logiMix 2022/09/56       7 reconstructed cells (broken grid lines)
+logiMix 2022/10/6        6 reconstructed cells (broken grid lines)
+logiMix 2022/11/272      3 reconstructed cells (broken grid lines)
+logiMix 2023/01/6        1 reconstructed cells (broken grid lines)
+logiMix 2023/10/6_edited 2 reconstructed cells (broken grid lines)
+logiMix 2023/10/20_2_edited 8 reconstructed cells (broken grid lines)
+logiMix 2023/10/342      32 reconstructed cells (broken grid lines)
+logiMix 2023/10/482      17 reconstructed cells (broken grid lines)
+logiMix 2023/11/6_edited 30 reconstructed cells (broken grid lines)
+logiMix 2023/11/20_1_edited 27 reconstructed cells (broken grid lines)
+logiMix 2023/11/20_2_edited 20 reconstructed cells (broken grid lines)
+logiMix 2023/11/56_edited 140 reconstructed cells (broken grid lines)
+logiMix 2023/11/412      42 reconstructed cells (broken grid lines)
+logiMix 2024/01/20_2_edited 18 reconstructed cells (broken grid lines)
+logiMix 2024/01/56_edited 28 reconstructed cells (broken grid lines)
+logiMix 2024/01/412      7 reconstructed cells (broken grid lines)
+logiMix 2024/01/482      23 reconstructed cells (broken grid lines)
+logiMix 2024/02/6        25 reconstructed cells (broken grid lines)
+logiMix 2024/02/20_1_edited 39 reconstructed cells (broken grid lines)
+logiMix 2024/02/342      1 reconstructed cells (broken grid lines)
+logiMix 2024/03/56_edited 54 reconstructed cells (broken grid lines)
+logiMix 2024/04/6_edited 11 reconstructed cells (broken grid lines)
+logiMix 2024/06/6        4 reconstructed cells (broken grid lines)
+logiMix 2024/07/6        1 reconstructed cells (broken grid lines)
+logiMix 2024/07/56       5 reconstructed cells (broken grid lines)
+logiMix 2025/09/6        2 reconstructed cells (broken grid lines)
+logiMix 2025/09/134      74 reconstructed cells (broken grid lines)
+logiMix 2025/09/201      41 reconstructed cells (broken grid lines)
+logiMix 2025/09/272      35 reconstructed cells (broken grid lines)
+logiMix 2025/09/341      44 reconstructed cells (broken grid lines)
+logiMix 2025/09/412      19 reconstructed cells (broken grid lines)
+logiMix 2026/01/411      row clues 15 ≠ height 16
+logiMix 2026/01/482      3 reconstructed cells (broken grid lines)
+logiMix 2026/02/201      1 reconstructed cells (broken grid lines)
+
+==============================================================================
+PIPELINE ERRORS - 0
+==============================================================================
+(none)
+
+ONLY IN THE MANUAL TABLE (no scan / not processed): 6
+  logiMix 2022/11/41_1_edited
+  logiMix 2022/11/412
+  logiMix 2023/11/481
+  logiMix 2024/02/202
+  logiMix 2026/01/6
+  logiMix 2026/02/124
+
+ONLY IN THE DETECTED TABLE (not written by hand yet): 166
+  logiMix 2022/11/411
+  logiMix 2023/11/48_1_edited
+  logiMix 2024/02/20_2_edited
+  logiMix 2025/09/6.png
+  logiMix 2026/01/6.png
+  logiMix 2026/02/134
+  logiMix 2026/03/6
+  logiMix 2026/03/56
+  logiMix 2026/03/131
+  logiMix 2026/03/132
+  logiMix 2026/03/133
+  logiMix 2026/03/134
+  logiMix 2026/03/201
+  logiMix 2026/03/202
+  logiMix 2026/03/271
+  logiMix 2026/03/272
+  logiMix 2026/03/341
+  logiMix 2026/03/342
+  logiMix 2026/03/411
+  logiMix 2026/03/412
+  logiMix 2026/03/481
+  logiMix 2026/03/482
+  logiMix 2026/04/6
+  logiMix 2026/04/56
+  logiMix 2026/04/131
+  logiMix 2026/04/132
+  logiMix 2026/04/133
+  logiMix 2026/04/134
+  logiMix 2026/04/201
+  logiMix 2026/04/202
+  logiMix 2026/04/271
+  logiMix 2026/04/272
+  logiMix 2026/04/341
+  logiMix 2026/04/342
+  logiMix 2026/04/411
+  logiMix 2026/04/412
+  logiMix 2026/04/481
+  logiMix 2026/04/482
+  logiMix 2026/05/6
+  logiMix 2026/05/56
+  logiMix 2026/05/131
+  logiMix 2026/05/132
+  logiMix 2026/05/133
+  logiMix 2026/05/134
+  logiMix 2026/05/201
+  logiMix 2026/05/202
+  logiMix 2026/05/271
+  logiMix 2026/05/272
+  logiMix 2026/05/341
+  logiMix 2026/05/342
+  logiMix 2026/05/411
+  logiMix 2026/05/412
+  logiMix 2026/05/481
+  logiMix 2026/05/482
+  logiMix 2026/06/6
+  logiMix 2026/06/56
+  logiMix 2026/06/131
+  logiMix 2026/06/132
+  logiMix 2026/06/133
+  logiMix 2026/06/134
+  logiMix 2026/06/201
+  logiMix 2026/06/202
+  logiMix 2026/06/271
+  logiMix 2026/06/272
+  logiMix 2026/06/341
+  logiMix 2026/06/342
+  logiMix 2026/06/411
+  logiMix 2026/06/412
+  logiMix 2026/06/481
+  logiMix 2026/06/482
+  logiMix 2026/07/6
+  logiMix 2026/07/56
+  logiMix 2026/07/131
+  logiMix 2026/07/132
+  logiMix 2026/07/133
+  logiMix 2026/07/134
+  logiMix 2026/07/201
+  logiMix 2026/07/202
+  logiMix 2026/07/271
+  logiMix 2026/07/272
+  logiMix 2026/07/341
+  logiMix 2026/07/342
+  logiMix 2026/07/411
+  logiMix 2026/07/412
+  logiMix 2026/07/481
+  logiMix 2026/07/482
+  logiMix 2026/08/6
+  logiMix 2026/08/56
+  logiMix 2026/08/131
+  logiMix 2026/08/132
+  logiMix 2026/08/133
+  logiMix 2026/08/134
+  logiMix 2026/08/201
+  logiMix 2026/08/202
+  logiMix 2026/08/271
+  logiMix 2026/08/272
+  logiMix 2026/08/341
+  logiMix 2026/08/342
+  logiMix 2026/08/411
+  logiMix 2026/08/412
+  logiMix 2026/08/481
+  logiMix 2026/08/482
+  logiMix 2026/09/6
+  logiMix 2026/09/56
+  logiMix 2026/09/131
+  logiMix 2026/09/132
+  logiMix 2026/09/133
+  logiMix 2026/09/134
+  logiMix 2026/09/201
+  logiMix 2026/09/202
+  logiMix 2026/09/271
+  logiMix 2026/09/272
+  logiMix 2026/09/341
+  logiMix 2026/09/342
+  logiMix 2026/09/411
+  logiMix 2026/09/412
+  logiMix 2026/09/481
+  logiMix 2026/09/482
+  logiMix 2026/10/6
+  logiMix 2026/10/56
+  logiMix 2026/10/131
+  logiMix 2026/10/132
+  logiMix 2026/10/133
+  logiMix 2026/10/134
+  logiMix 2026/10/201
+  logiMix 2026/10/202
+  logiMix 2026/10/271
+  logiMix 2026/10/272
+  logiMix 2026/10/341
+  logiMix 2026/10/342
+  logiMix 2026/10/411
+  logiMix 2026/10/412
+  logiMix 2026/10/481
+  logiMix 2026/10/482
+  logiMix 2026/11/6
+  logiMix 2026/11/56
+  logiMix 2026/11/131
+  logiMix 2026/11/132
+  logiMix 2026/11/133
+  logiMix 2026/11/134
+  logiMix 2026/11/201
+  logiMix 2026/11/202
+  logiMix 2026/11/271
+  logiMix 2026/11/272
+  logiMix 2026/11/341
+  logiMix 2026/11/342
+  logiMix 2026/11/411
+  logiMix 2026/11/412
+  logiMix 2026/11/481
+  logiMix 2026/11/482
+  logiMix 2026/12/6
+  logiMix 2026/12/56
+  logiMix 2026/12/131
+  logiMix 2026/12/132
+  logiMix 2026/12/133
+  logiMix 2026/12/134
+  logiMix 2026/12/201
+  logiMix 2026/12/202
+  logiMix 2026/12/271
+  logiMix 2026/12/272
+  logiMix 2026/12/341
+  logiMix 2026/12/342
+  logiMix 2026/12/411
+  logiMix 2026/12/412
+  logiMix 2026/12/481
+  logiMix 2026/12/482
