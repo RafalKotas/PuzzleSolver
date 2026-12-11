@@ -149,7 +149,8 @@ def middle_strokes(img, band=MIDDLE_BAND):
 
 MIDDLE_STROKES_MIN = 3        # a / b
 ROW_MIN_RUN = 3               # px: shorter pieces of ink in a row (bumps on an edge) are ignored
-SERIES_TOLERANCE = 2          # rows that may break a series counted from the bottom
+SERIES_TOLERANCE = 5          # rows with more runs that may break a series counted from the bottom
+                              # (e.g. the bottom bar of 2 broken into pieces by the scan)
 TWO_BOTTOM_MIN = 0.50         # a1: part of the height
 ONE_MAX_WIDTH = 35            # ba: px
 SEVEN_NARROW_MIN = 0.80       # bba: part of the rows
