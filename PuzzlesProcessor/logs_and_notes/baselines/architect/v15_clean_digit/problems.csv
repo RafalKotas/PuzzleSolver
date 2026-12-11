@@ -1,0 +1,17 @@
+source,year,month,puzzle_no,failed,n_failed,difficulty_detected,difficulty_manual,filename_detected,filename_manual,height_detected,height_manual,width_detected,width_manual,row_sum,column_sum,houses,diagnostics,error,path
+logiMix,2022,6,27_1_edited,rows_columns_sums_consistency;rows_sums_houses_consistency,2,2,2,a06399,a06399,16,16,19,19,70,67,67,,,data/architect/logiMix/2022/06/27_1_edited.png
+logiMix,2022,8,13_1_edited,rows_columns_sums_consistency;columns_sums_houses_consistency,2,1,1,a06393,a06393,15,15,11,11,39,32,39,column clues 10 ≠ width 11,,data/architect/logiMix/2022/08/13_1_edited.png
+logiMix,2022,10,134,filename,1,1,1,a05423,a06429,15,15,11,11,38,38,38,,,data/architect/logiMix/2022/10/13_4.png
+logiMix,2022,11,272,filename,1,2,2,a03443,a06449,16,16,19,19,66,66,66,3 reconstructed cells (broken grid lines),,data/architect/logiMix/2022/11/27_2.png
+logiMix,2023,10,13_3_edited,rows_columns_sums_consistency;rows_sums_houses_consistency;columns_sums_houses_consistency,3,1,1,a06651,a06651,15,15,11,11,42,41,39,,,data/architect/logiMix/2023/10/13_3_edited.png
+logiMix,2023,10,342,rows_columns_sums_consistency;rows_sums_houses_consistency,2,3,3,a06658,a06658,16,16,20,20,61,67,67,32 reconstructed cells (broken grid lines),,data/architect/logiMix/2023/10/34_2.png
+logiMix,2023,10,482,rows_columns_sums_consistency;rows_sums_houses_consistency,2,4,4,a06662,a06662,16,16,20,20,66,67,67,17 reconstructed cells (broken grid lines),,data/architect/logiMix/2023/10/48_2.png
+logiMix,2023,11,20_1_edited,rows_columns_sums_consistency;columns_sums_houses_consistency,2,2,2,a06673,a06673,16,16,17,17,59,62,59,27 reconstructed cells (broken grid lines),,data/architect/logiMix/2023/11/20_1_edited.png
+logiMix,2023,11,342,rows_columns_sums_consistency;columns_sums_houses_consistency,2,3,3,a06677,a06677,16,16,20,20,67,70,67,,,data/architect/logiMix/2023/11/34_2.png
+logiMix,2024,1,56_edited,rows_columns_sums_consistency;rows_sums_houses_consistency,2,4,4,a06720,a06720,34,34,24,24,156,167,167,28 reconstructed cells (broken grid lines),,data/architect/logiMix/2024/01/56_edited.png
+logiMix,2024,1,272,rows_sums_houses_consistency;columns_sums_houses_consistency,2,2,2,a06713,a06713,16,16,19,19,66,66,65,,,data/architect/logiMix/2024/01/27_2.png
+logiMix,2024,1,482,filename;rows_columns_sums_consistency;rows_sums_houses_consistency,3,4,4,a05713,a06719,16,16,20,20,64,67,67,23 reconstructed cells (broken grid lines),,data/architect/logiMix/2024/01/48_2.png
+logiMix,2024,7,6,rows_columns_sums_consistency;columns_sums_houses_consistency,2,1,1,a06815,a06815,12,12,12,12,31,34,31,1 reconstructed cells (broken grid lines),,data/architect/logiMix/2024/07/6.png
+logiMix,2025,1,412,filename,1,3,3,a06575,a06979,16,16,20,20,67,67,67,,,data/architect/logiMix/2025/01/41_2.png
+logiMix,2025,10,6,rows_columns_sums_consistency;columns_sums_houses_consistency,2,1,1,a07138,a07138,12,12,12,12,31,34,31,,,data/architect/logiMix/2025/10/6.png
+logiMix,2026,1,411,rows_columns_sums_consistency;rows_sums_houses_consistency,2,3,3,a07202,a07202,16,16,20,20,64,67,67,row clues 15 ≠ height 16,,data/architect/logiMix/2026/01/41_1.png
