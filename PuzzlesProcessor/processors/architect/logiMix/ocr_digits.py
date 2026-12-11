@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 from processors.common.ocr_digits_common import get_inner_black_components, distinguish_3_5
 
@@ -203,11 +204,47 @@ def digit_features(img):
     }
 
 
+NOISE_MAX_AREA = 100           # px: separate ink pieces smaller than this are noise -> erased
+HOLE_FILL_MAX_AREA = 20        # px: closed paper pockets inside the ink smaller than this -> filled
+
+
+def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
+    """
+    Retouches a digit crop before it is measured (ink = 255, paper = 0):
+      1. ink pieces (8-connected) smaller than noise_max px are erased - specks, e.g.
+         inside the oval of 0 (they add a stroke on the middle line, a run in a row);
+         the largest piece is always kept,
+      2. paper pockets (4-connected) not touching the crop border and smaller than
+         hole_max px are filled - pinholes in the strokes (they split a run in two).
+         Real holes of 0 6 8 9 are much bigger, so they stay.
+    Returns a new image; the input is not changed.
+    """
+    out = img.copy()
+    ink = (out == 255).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    if n > 2:
+        largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+        for i in range(1, n):
+            if i != largest and stats[i, cv2.CC_STAT_AREA] < noise_max:
+                out[labels == i] = 0
+
+    h, w = out.shape
+    paper = (out == 0).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(paper, connectivity=4)
+    for i in range(1, n):
+        x, y, cw, ch, area = stats[i]
+        touches_border = x == 0 or y == 0 or x + cw == w or y + ch == h
+        if not touches_border and area < hole_max:
+            out[labels == i] = 255
+    return out
+
+
 def classify_architect_digit(img):
     """
     Classifies an Architect clue digit with the decision tree described above.
-    img: binary digit crop (ink = 255, paper = 0).
+    img: binary digit crop (ink = 255, paper = 0); it is retouched first (clean_digit).
     """
+    img = clean_digit(img)
     f = digit_features(img)
     h, w = img.shape
 
