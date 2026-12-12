@@ -206,7 +206,7 @@ def digit_features(img):
 
 NOISE_MAX_AREA = 100           # px: separate ink pieces smaller than this are noise -> erased
 HOLE_FILL_MAX_AREA = 20        # px: closed paper pockets inside the ink smaller than this -> filled
-ROW_SHORT_INK = 3              # px: ink pieces in a row this short or shorter are erased
+ROW_SHORT_INK = 4              # px: ink pieces in a row this short or shorter are erased
 ROW_SHORT_GAP = 3              # px: gaps in a row this short or shorter BETWEEN two ink pieces
                                #     are filled (gaps at the row ends are left alone)
 
