@@ -206,6 +206,38 @@ def digit_features(img):
 
 NOISE_MAX_AREA = 100           # px: separate ink pieces smaller than this are noise -> erased
 HOLE_FILL_MAX_AREA = 20        # px: closed paper pockets inside the ink smaller than this -> filled
+ROW_SHORT_INK = 3              # px: ink pieces in a row this short or shorter are erased
+ROW_SHORT_GAP = 3              # px: gaps in a row this short or shorter BETWEEN two ink pieces
+                               #     are filled (gaps at the row ends are left alone)
+
+
+def smooth_rows(img, short_ink=ROW_SHORT_INK, short_gap=ROW_SHORT_GAP):
+    """
+    Row by row (ink = 255):
+      1. ink pieces of at most short_ink px are erased (frayed edges, e.g. 2 px stubs
+         under the bottom bar of 2),
+      2. paper gaps of at most short_gap px between two ink pieces are filled
+         (a bar torn into pieces by the scan becomes one piece again).
+    Gaps at the start / end of a row are not filled, so the outline is not widened.
+    Then empty rows / columns at the edges are cut off (the crop shrinks).
+    """
+    out = img.copy()
+    for y in range(out.shape[0]):
+        row = out[y]
+        ink = np.concatenate(([0], (row == 255).astype(np.int8), [0]))
+        d = np.diff(ink)
+        starts, ends = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+        keep = [(a, b) for a, b in zip(starts, ends) if b - a > short_ink]
+        for a, b in zip(starts, ends):
+            if b - a <= short_ink:
+                row[a:b] = 0
+        for (a0, b0), (a1, b1) in zip(keep, keep[1:]):
+            if a1 - b0 <= short_gap:
+                row[b0:a1] = 255
+    ys, xs = np.nonzero(out == 255)
+    if len(ys) == 0:
+        return img.copy()
+    return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
@@ -216,8 +248,10 @@ def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
          the largest piece is always kept,
       2. paper pockets (4-connected) not touching the crop border and smaller than
          hole_max px are filled - pinholes in the strokes (they split a run in two).
-         Real holes of 0 6 8 9 are much bigger, so they stay.
-    Returns a new image; the input is not changed.
+         Real holes of 0 6 8 9 are much bigger, so they stay,
+      3. smooth_rows: short ink stubs (<= 3 px) erased and short gaps (<= 3 px) between
+         ink pieces filled in every row, empty edge rows / columns cut off.
+    Returns a new image (possibly smaller); the input is not changed.
     """
     out = img.copy()
     ink = (out == 255).astype(np.uint8)
@@ -236,7 +270,7 @@ def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
         touches_border = x == 0 or y == 0 or x + cw == w or y + ch == h
         if not touches_border and area < hole_max:
             out[labels == i] = 255
-    return out
+    return smooth_rows(out)
 
 
 def classify_architect_digit(img):
