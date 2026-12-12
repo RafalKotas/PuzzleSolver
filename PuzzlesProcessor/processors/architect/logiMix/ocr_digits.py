@@ -240,6 +240,26 @@ def smooth_rows(img, short_ink=ROW_SHORT_INK, short_gap=ROW_SHORT_GAP):
     return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
+def remove_small_pieces(img, noise_max=NOISE_MAX_AREA):
+    """Erases ink pieces (8-connected) smaller than noise_max px; the largest one is always kept."""
+    out = img.copy()
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((out == 255).astype(np.uint8), connectivity=8)
+    if n > 2:
+        largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+        for i in range(1, n):
+            if i != largest and stats[i, cv2.CC_STAT_AREA] < noise_max:
+                out[labels == i] = 0
+    return out
+
+
+def crop_to_ink(img):
+    """Cuts off empty rows / columns at the edges (returns the input if there is no ink)."""
+    ys, xs = np.nonzero(img == 255)
+    if len(ys) == 0:
+        return img
+    return img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
 def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
     """
     Retouches a digit crop before it is measured (ink = 255, paper = 0):
@@ -250,17 +270,12 @@ def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
          hole_max px are filled - pinholes in the strokes (they split a run in two).
          Real holes of 0 6 8 9 are much bigger, so they stay,
       3. smooth_rows: short ink stubs (<= 3 px) erased and short gaps (<= 3 px) between
-         ink pieces filled in every row, empty edge rows / columns cut off.
+         ink pieces filled in every row, empty edge rows / columns cut off,
+      4. small pieces removed once more: erasing the stubs can cut off a piece hanging on
+         a thin neck (e.g. a tail under the bottom bar of 2); then cropped again.
     Returns a new image (possibly smaller); the input is not changed.
     """
-    out = img.copy()
-    ink = (out == 255).astype(np.uint8)
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
-    if n > 2:
-        largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
-        for i in range(1, n):
-            if i != largest and stats[i, cv2.CC_STAT_AREA] < noise_max:
-                out[labels == i] = 0
+    out = remove_small_pieces(img, noise_max)
 
     h, w = out.shape
     paper = (out == 0).astype(np.uint8)
@@ -270,7 +285,8 @@ def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
         touches_border = x == 0 or y == 0 or x + cw == w or y + ch == h
         if not touches_border and area < hole_max:
             out[labels == i] = 255
-    return smooth_rows(out)
+    out = smooth_rows(out)
+    return crop_to_ink(remove_small_pieces(out, noise_max))
 
 
 def classify_architect_digit(img):
