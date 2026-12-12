@@ -318,6 +318,44 @@ def detect_house_in_cell(cell_img):
 
     return candidates
 
+# A house broken into pieces by the scan (each piece < 2000 px): the pieces inside one
+# cell are joined when together they have the size of a house.
+HOUSE_PIECE_MIN_AREA = 150      # px: smaller pieces (specks) are ignored
+HOUSE_PIECES_MIN_AREA = 1500    # px: all pieces together (a whole house has ~2700-3000)
+HOUSE_MIN_SIDE = 65             # px: box around the pieces (a whole house is ~88-92 px)
+HOUSE_MAX_SIDE = 130
+
+
+def house_from_pieces(stats, centroids, roi_shape):
+    """
+        One house from the pieces of a broken house icon in one cell, or None:
+          - pieces: components of at least HOUSE_PIECE_MIN_AREA px that do not touch
+            the cell border (grid line fragments do),
+          - their common box must have both sides in [HOUSE_MIN_SIDE, HOUSE_MAX_SIDE]
+            and their total area must be at least HOUSE_PIECES_MIN_AREA.
+    """
+    h, w = roi_shape[:2]
+    pieces = []
+    for i in range(1, len(stats)):
+        x, y, bw, bh, area = stats[i]
+        touches = x == 0 or y == 0 or x + bw == w or y + bh == h
+        if area >= HOUSE_PIECE_MIN_AREA and not touches:
+            pieces.append(i)
+    if len(pieces) < 2:
+        return None
+    x0 = min(stats[i][0] for i in pieces)
+    y0 = min(stats[i][1] for i in pieces)
+    x1 = max(stats[i][0] + stats[i][2] for i in pieces)
+    y1 = max(stats[i][1] + stats[i][3] for i in pieces)
+    area = int(sum(stats[i][4] for i in pieces))
+    if not (HOUSE_MIN_SIDE <= x1 - x0 <= HOUSE_MAX_SIDE and HOUSE_MIN_SIDE <= y1 - y0 <= HOUSE_MAX_SIDE):
+        return None
+    if area < HOUSE_PIECES_MIN_AREA:
+        return None
+    return {"bbox": (x0, y0, x1 - x0, y1 - y0), "centroid": ((x0 + x1) / 2, (y0 + y1) / 2),
+            "area": area, "pieces": len(pieces)}
+
+
 def detect_houses_in_backgrounds(region, grid, out_dir, debug=True):
     """
     Detects house icons inside each cell background.
@@ -364,6 +402,12 @@ def detect_houses_in_backgrounds(region, grid, out_dir, debug=True):
                     })
                 elif area > 300:
                     print("area too small : " + str(area))
+
+            # no whole house: maybe a house broken into pieces
+            if not houses:
+                joined = house_from_pieces(stats, centroids, roi.shape)
+                if joined is not None:
+                    houses.append(joined)
 
             results.append({
                 "r": r,
