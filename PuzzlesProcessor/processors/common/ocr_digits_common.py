@@ -1,10 +1,12 @@
 import numpy as np
 import cv2
 
-def recognize_filename_digits(region_bin, digits_sorted, prefix):
+def recognize_filename_digits(region_bin, digits_sorted, prefix, max_one_width=22):
     """
     Recognizes filename digits (excluding the leading letter: 'w'/'a'/'p').
     Returns the filename string, e.g. '06133'.
+    max_one_width: a digit narrower than this (px) is 1 (see classify_digit_by_stats);
+    the default 22 keeps the old behaviour for the puzzles that do not pass it.
     """
 
     result = ""
@@ -13,7 +15,7 @@ def recognize_filename_digits(region_bin, digits_sorted, prefix):
         x, y, w, h = d["bbox"]
         crop = region_bin[y:y+h, x:x+w]
 
-        digit = classify_digit_by_stats(crop)
+        digit = classify_digit_by_stats(crop, max_one_width=max_one_width)
         result += str(digit)
 
     return prefix + result

@@ -1,0 +1,57 @@
+Manual : logs_and_notes\architect_manual_features.csv
+Before : logs_and_notes\baselines\architect\v4_stars_outside_content\architect_features_detected.csv
+After  : logs_and_notes\baselines\architect\v5_star_merge\architect_features_detected.csv
+Compared puzzles (in all three): 473
+
+feature                               wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------------------------------
+difficulty                              9 (  1.9%)      0 (  0.0%)       9       0   better
+filename                               14 (  3.0%)     14 (  3.0%)       0       0   same
+height                                  0 (  0.0%)      0 (  0.0%)       0       0   same
+width                                   0 (  0.0%)      0 (  0.0%)       0       0   same
+rows_columns_sums_consistency          87 ( 18.4%)     87 ( 18.4%)       0       0   same
+rows_sums_houses_consistency           64 ( 13.5%)     64 ( 13.5%)       0       0   same
+columns_sums_houses_consistency        52 ( 11.0%)     52 ( 11.0%)       0       0   same
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 9
+  logiMix 2023/10/20_1_edited manual 2  before 0  after 2
+  logiMix 2023/10/48_1_edited manual 4  before 1  after 4
+  logiMix 2023/11/20_1_edited manual 2  before 0  after 2
+  logiMix 2024/01/48_1_edited manual 4  before 0  after 4
+  logiMix 2024/01/56_edited manual 4  before 2  after 4
+  logiMix 2024/02/34_1_edited manual 3  before 0  after 3
+  logiMix 2024/03/20_1_edited manual 2  before 1  after 2
+  logiMix 2024/03/34_1_edited manual 3  before 1  after 3
+  logiMix 2024/05/41_1_edited manual 3  before 2  after 3
+
+=== FILENAME: BROKEN (right before, wrong now) – 0
+  (none)
+=== FILENAME: FIXED – 0
+  (none)
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
+
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: FIXED – 0
+  (none)
+
+=== ROWS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== ROWS_SUMS_HOUSES_CONSISTENCY: FIXED – 0
+  (none)
+
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: FIXED – 0
+  (none)

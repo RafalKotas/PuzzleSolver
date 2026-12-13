@@ -35,8 +35,8 @@ from datetime import date
 
 from processors.common.file_selection import add_filter_arguments, filter_from_args
 
-BASELINES = os.path.join("logs_and_notes", "baselines")
-MANUAL = os.path.join("logs_and_notes", "nonogram_manual_features.csv")
+BASELINES = os.path.join("logs_and_notes", "baselines", "nonogram")
+MANUAL = os.path.join("logs_and_notes", "baselines", "nonogram", "nonogram_manual_features.csv")
 DETECTED = os.path.join("review", "nonogram_features_detected.csv")
 
 

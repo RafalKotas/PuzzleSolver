@@ -1,0 +1,99 @@
+Manual : logs_and_notes\architect_manual_features.csv
+Before : logs_and_notes\baselines\architect\v11_six_single_stroke\architect_features_detected.csv
+After  : logs_and_notes\baselines\architect\v14_two_tolerance5\architect_features_detected.csv
+Compared puzzles (in all three): 472
+
+feature                               wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------------------------------
+difficulty                              0 (  0.0%)      0 (  0.0%)       0       0   same
+filename                                4 (  0.8%)      4 (  0.8%)       0       0   same
+height                                  0 (  0.0%)      0 (  0.0%)       0       0   same
+width                                   0 (  0.0%)      0 (  0.0%)       0       0   same
+rows_columns_sums_consistency          24 (  5.1%)     15 (  3.2%)      17       8   better, but check broken
+rows_sums_houses_consistency           17 (  3.6%)     10 (  2.1%)      10       3   better, but check broken
+columns_sums_houses_consistency        16 (  3.4%)      8 (  1.7%)      13       5   better, but check broken
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 0
+  (none)
+
+=== FILENAME: BROKEN (right before, wrong now) – 0
+  (none)
+=== FILENAME: FIXED – 0
+  (none)
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
+
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: BROKEN (right before, wrong now) – 8
+  logiMix 2022/06/27_1_edited before rows 67 columns 67 houses 67  after rows 70 columns 67 houses 67
+  logiMix 2022/09/6_edited before rows 31 columns 31 houses 31  after rows 34 columns 31 houses 31
+  logiMix 2022/12/6        before rows 31 columns 31 houses 31  after rows 31 columns 40 houses 31
+  logiMix 2023/11/6_edited before rows 31 columns 31 houses 31  after rows 34 columns 31 houses 31
+  logiMix 2023/11/20_1_edited before rows 53 columns 53 houses 59  after rows 59 columns 62 houses 59
+  logiMix 2023/11/342      before rows 67 columns 67 houses 67  after rows 67 columns 70 houses 67
+  logiMix 2024/07/6        before rows 31 columns 31 houses 31  after rows 31 columns 34 houses 31
+  logiMix 2025/10/6        before rows 31 columns 31 houses 31  after rows 31 columns 34 houses 31
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: FIXED – 17
+  logiMix 2022/08/27_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2022/08/34_1_edited before rows 60 columns 66 houses 66  after rows 66 columns 66 houses 66
+  logiMix 2023/10/20_1_edited before rows 59 columns 53 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2023/10/20_2_edited before rows 56 columns 59 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2023/10/41_1_edited before rows 67 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2023/10/48_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/03/20_1_edited before rows 53 columns 59 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2024/03/27_1_edited before rows 66 columns 60 houses 66  after rows 66 columns 66 houses 66
+  logiMix 2024/03/34_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/03/48_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/03/132      before rows 39 columns 33 houses 39  after rows 39 columns 39 houses 39
+  logiMix 2024/03/133      before rows 39 columns 33 houses 39  after rows 39 columns 39 houses 39
+  logiMix 2025/01/132      before rows 38 columns 32 houses 38  after rows 38 columns 38 houses 38
+  logiMix 2025/01/202      before rows 59 columns 53 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2025/01/342      before rows 67 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2025/03/482      before rows 67 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2025/08/271      before rows 66 columns 60 houses 66  after rows 66 columns 66 houses 66
+
+=== ROWS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 3
+  logiMix 2022/06/27_1_edited before rows 67 columns 67 houses 67  after rows 70 columns 67 houses 67
+  logiMix 2022/09/6_edited before rows 31 columns 31 houses 31  after rows 34 columns 31 houses 31
+  logiMix 2023/11/6_edited before rows 31 columns 31 houses 31  after rows 34 columns 31 houses 31
+=== ROWS_SUMS_HOUSES_CONSISTENCY: FIXED – 10
+  logiMix 2022/08/27_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2022/08/34_1_edited before rows 60 columns 66 houses 66  after rows 66 columns 66 houses 66
+  logiMix 2023/10/20_2_edited before rows 56 columns 59 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2023/10/48_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2023/11/20_1_edited before rows 53 columns 53 houses 59  after rows 59 columns 62 houses 59
+  logiMix 2024/01/48_1_edited before rows 61 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/02/342      before rows 61 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/03/20_1_edited before rows 53 columns 59 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2024/03/34_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/03/48_1_edited before rows 61 columns 67 houses 67  after rows 67 columns 67 houses 67
+
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 5
+  logiMix 2022/12/6        before rows 31 columns 31 houses 31  after rows 31 columns 40 houses 31
+  logiMix 2023/10/13_3_edited before rows 42 columns 39 houses 39  after rows 42 columns 41 houses 39
+  logiMix 2023/11/342      before rows 67 columns 67 houses 67  after rows 67 columns 70 houses 67
+  logiMix 2024/07/6        before rows 31 columns 31 houses 31  after rows 31 columns 34 houses 31
+  logiMix 2025/10/6        before rows 31 columns 31 houses 31  after rows 31 columns 34 houses 31
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: FIXED – 13
+  logiMix 2023/10/20_1_edited before rows 59 columns 53 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2023/10/41_1_edited before rows 67 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/01/48_1_edited before rows 61 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/01/56_edited before rows 153 columns 146 houses 167  after rows 156 columns 167 houses 167
+  logiMix 2024/02/342      before rows 61 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2024/03/27_1_edited before rows 66 columns 60 houses 66  after rows 66 columns 66 houses 66
+  logiMix 2024/03/132      before rows 39 columns 33 houses 39  after rows 39 columns 39 houses 39
+  logiMix 2024/03/133      before rows 39 columns 33 houses 39  after rows 39 columns 39 houses 39
+  logiMix 2025/01/132      before rows 38 columns 32 houses 38  after rows 38 columns 38 houses 38
+  logiMix 2025/01/202      before rows 59 columns 53 houses 59  after rows 59 columns 59 houses 59
+  logiMix 2025/01/342      before rows 67 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2025/03/482      before rows 67 columns 61 houses 67  after rows 67 columns 67 houses 67
+  logiMix 2025/08/271      before rows 66 columns 60 houses 66  after rows 66 columns 66 houses 66

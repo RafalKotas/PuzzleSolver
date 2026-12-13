@@ -185,7 +185,20 @@ def compute_angle_from_filename_bbox_center(filename_components):
 
     return angle_deg
 
-def rotate_image(img, angle):
+def rotate_image(img, angle, pad=False):
+    """
+    Rotates a binary image (ink = 255, paper = 0) by angle degrees around its centre.
+
+    pad=False: the output has the size of the input, so content near the image border
+               (e.g. the filename in the bottom right corner) can be cut off.
+    pad=True:  the image is first extended on every side by the largest distance a
+               pixel can move during the rotation (paper, 0), so nothing is lost;
+               the output is larger than the input.
+    """
+    if pad:
+        h, w = img.shape[:2]
+        margin = int(math.ceil(0.5 * max(h, w) * abs(math.sin(math.radians(angle))))) + 2
+        img = cv2.copyMakeBorder(img, margin, margin, margin, margin, cv2.BORDER_CONSTANT, value=0)
     h, w = img.shape[:2]
     rotation_matrix = cv2.getRotationMatrix2D((w // 2, h // 2), angle, 1.0)
     rotated = cv2.warpAffine(img, rotation_matrix, (w, h), flags=cv2.INTER_NEAREST)

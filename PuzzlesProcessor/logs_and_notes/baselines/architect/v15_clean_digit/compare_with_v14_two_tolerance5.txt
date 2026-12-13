@@ -1,0 +1,52 @@
+Manual : logs_and_notes\architect_manual_features.csv
+Before : logs_and_notes\baselines\architect\v14_two_tolerance5\architect_features_detected.csv
+After  : logs_and_notes\baselines\architect\v15_clean_digit\architect_features_detected.csv
+Compared puzzles (in all three): 472
+
+feature                               wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------------------------------
+difficulty                              0 (  0.0%)      0 (  0.0%)       0       0   same
+filename                                4 (  0.8%)      4 (  0.8%)       0       0   same
+height                                  0 (  0.0%)      0 (  0.0%)       0       0   same
+width                                   0 (  0.0%)      0 (  0.0%)       0       0   same
+rows_columns_sums_consistency          15 (  3.2%)     12 (  2.5%)       3       0   better
+rows_sums_houses_consistency           10 (  2.1%)      8 (  1.7%)       2       0   better
+columns_sums_houses_consistency         8 (  1.7%)      7 (  1.5%)       1       0   better
+
+=== DIFFICULTY: BROKEN (right before, wrong now) – 0
+  (none)
+=== DIFFICULTY: FIXED – 0
+  (none)
+
+=== FILENAME: BROKEN (right before, wrong now) – 0
+  (none)
+=== FILENAME: FIXED – 0
+  (none)
+
+=== HEIGHT: BROKEN (right before, wrong now) – 0
+  (none)
+=== HEIGHT: FIXED – 0
+  (none)
+
+=== WIDTH: BROKEN (right before, wrong now) – 0
+  (none)
+=== WIDTH: FIXED – 0
+  (none)
+
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== ROWS_COLUMNS_SUMS_CONSISTENCY: FIXED – 3
+  logiMix 2022/09/6_edited before rows 34 columns 31 houses 31  after rows 31 columns 31 houses 31
+  logiMix 2022/12/6        before rows 31 columns 40 houses 31  after rows 31 columns 31 houses 31
+  logiMix 2023/11/6_edited before rows 34 columns 31 houses 31  after rows 31 columns 31 houses 31
+
+=== ROWS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== ROWS_SUMS_HOUSES_CONSISTENCY: FIXED – 2
+  logiMix 2022/09/6_edited before rows 34 columns 31 houses 31  after rows 31 columns 31 houses 31
+  logiMix 2023/11/6_edited before rows 34 columns 31 houses 31  after rows 31 columns 31 houses 31
+
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: BROKEN (right before, wrong now) – 0
+  (none)
+=== COLUMNS_SUMS_HOUSES_CONSISTENCY: FIXED – 1
+  logiMix 2022/12/6        before rows 31 columns 40 houses 31  after rows 31 columns 31 houses 31
