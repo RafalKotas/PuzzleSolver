@@ -154,13 +154,14 @@ FULL_COL_INK = 0.90           # 1 / 4: part of the height a column must have in 
 FULL_COLS_MIN = 4             # 1 / 4: number of such columns (measured: 4 -> 6, 1 -> 9, others <= 1)
 ONE_FOUR_MULTI = 0.25         # 4 vs 1: rows with >= 2 runs (measured: 4 -> 0.41-0.49, 1 -> 0.10)
 LOW_START = 0.45              # 2 / 7: lower part starts here (below the arc of 2)
-THICK_RUN = 8                 # 2 / 7: px, a "thick" run
-TWO_SEVEN_MIN = 0.80          # 2 / 7: part of the lower rows (2, 7: 0.85-1.0; others <= 0.71)
+THICK_RUN = 6                 # 2 / 7: px, a "thick" run (the diagonal of 2 narrows to 7 px near the bottom)
+TWO_SEVEN_MIN = 0.80          # 2 / 7: part of the lower rows (2, 7: 0.86-1.0; others <= 0.71)
 TOP_ARC = 0.35                # 2 vs 7 and 5 / 6: top part of the height
 TWO_ARC_MIN = 0.55            # 2 vs 7: rows with 2 runs in the top part (2: 0.65-0.88, 7: 0.0)
 LEFT_ONLY_X = 0.35            # 5 / 6: the single run ends at most here (part of the width)
 SIX_ARC = 0.25                # 6 vs 5: top part with the arc of 6
-SIX_ARC_MIN = 0.20            # 6 vs 5: rows with 2 runs there (6: 0.61-0.79, 5: 0.0)
+SIX_ARC_MIN = 0.20            # 6 vs 5: rows with 2 runs there (test crops 6: 0.61-0.79, 5: 0.0;
+                              # real 6s go lower, 5 has none: bar + left stroke are single runs)
 ZERO_HOLE_MIN = 0.55          # 0 vs 9 (temporary): hole height, part of the digit height
 
 
