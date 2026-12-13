@@ -36,3 +36,39 @@ were read as 5; 5s have 0.0 there.
 
 Next: v21 - SIX_ARC_MIN 0.55 -> 0.20 (big margin to the 5s), then the remaining
 errors one by one with debug_clue_digits.
+
+## Results (generated 2026-12-13, commit f834a4f0, UNCOMMITTED CHANGES)
+
+Selection: all files
+
+```
+SUMMARY (wrong / compared)
+  difficulty                        :    0  (  0.0%)
+  filename                          :    5  (  0.8%)
+  height                            :    0  (  0.0%)
+  width                             :    0  (  0.0%)
+  rows_columns_sums_consistency     :  301  ( 48.0%)
+  rows_sums_houses_consistency      :  230  ( 36.7%)
+  columns_sums_houses_consistency   :  241  ( 38.4%)
+  pipeline errors                   :    0  (  0.0%)  - counted as wrong everywhere
+  puzzles with any feature wrong    :  355  ( 56.6%)
+
+CONSISTENCY ON ALL DETECTED SCANS (no manual values needed): 638 scans
+  rows_columns_sums_consistency     :  310  ( 48.6%)
+  rows_sums_houses_consistency      :  235  ( 36.8%)
+  columns_sums_houses_consistency   :  247  ( 38.7%)
+```
+
+Compared with `v18_cut_tails` (fixed = wrong before, right now; broken = right before, wrong now – details in compare_with_v18_cut_tails.txt):
+
+```
+feature                               wrong before     wrong after   fixed  broken   verdict
+------------------------------------------------------------------------------------------------
+difficulty                              0 (  0.0%)      0 (  0.0%)       0       0   same
+filename                                5 (  0.8%)      5 (  0.8%)       0       0   same
+height                                  0 (  0.0%)      0 (  0.0%)       0       0   same
+width                                   0 (  0.0%)      0 (  0.0%)       0       0   same
+rows_columns_sums_consistency           9 (  1.4%)    301 ( 48.0%)       3     295   WORSE
+rows_sums_houses_consistency            7 (  1.1%)    230 ( 36.7%)       3     226   WORSE
+columns_sums_houses_consistency         2 (  0.3%)    241 ( 38.4%)       1     240   WORSE
+```
