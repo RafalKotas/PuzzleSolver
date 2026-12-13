@@ -160,7 +160,7 @@ TOP_ARC = 0.35                # 2 vs 7 and 5 / 6: top part of the height
 TWO_ARC_MIN = 0.55            # 2 vs 7: rows with 2 runs in the top part (2: 0.65-0.88, 7: 0.0)
 LEFT_ONLY_X = 0.35            # 5 / 6: the single run ends at most here (part of the width)
 SIX_ARC = 0.25                # 6 vs 5: top part with the arc of 6
-SIX_ARC_MIN = 0.55            # 6 vs 5: rows with 2 runs there (6: 0.61-0.79, 5: 0.0)
+SIX_ARC_MIN = 0.20            # 6 vs 5: rows with 2 runs there (6: 0.61-0.79, 5: 0.0)
 ZERO_HOLE_MIN = 0.55          # 0 vs 9 (temporary): hole height, part of the digit height
 
 
