@@ -33,7 +33,7 @@ filename 5 (blurry prints).
 Next: the 4 read as 6 in a06651 (last column), then the other remaining clue errors
 one by one with debug_clue_digits.
 
-## Results (generated 2026-12-12, commit 75bf2eda, UNCOMMITTED CHANGES)
+## Results (generated 2026-12-12, commit 8c4efbcc, UNCOMMITTED CHANGES)
 
 Selection: all files
 

@@ -1,6 +1,6 @@
 import cv2
 import numpy as np
-from processors.common.ocr_digits_common import get_inner_black_components, distinguish_3_5
+from processors.common.ocr_digits_common import get_inner_black_components
 
 # Size limits come from get_architect_params in pipeline.py
 # (measured clue digits: "6" puzzles 29-56 x 98-101 px, others 23-48 x 74-76 px).
@@ -128,79 +128,78 @@ def middle_strokes(img, band=MIDDLE_BAND):
     return int(np.median([count_strokes_in_column(img[:, x]) for x in range(x0, x1)]))
 
 # ---------------------------------------------------------------------------
-# Digit classification (decision tree on ink runs in rows and columns)
+# Digit classification (rules on ink runs in rows and columns)
 # ---------------------------------------------------------------------------
 # Ink = 255 ("white" in the debug images), paper = 0. A "run" is a continuous piece of
-# ink in one pixel row or column, at least MIN_STROKE px long.
+# ink in one pixel row, at least ROW_MIN_RUN px long. The digit is retouched first
+# (clean_digit). The rules are checked in this order, the first one that fits decides:
 #
-# a)   >= 3 strokes on the middle vertical line:              2, 3, 5, 6, 8, 9
-#   a1)  rows with exactly 1 run, counted from the bottom up without a break,
-#        >= TWO_BOTTOM_MIN of the height (bar + diagonal of 2)            -> 2
-#   a2)  the rest by the holes: 2 -> 8, 1 -> 6 (hole centre in the lower half) / 9,
-#        0 -> 3 / 5 (distinguish_3_5: pieces of ink in the right half; TODO own rule)
-# b)   < 3 strokes on the middle vertical line:               0, 1, 4, 7
-#   ba)  width < ONE_MAX_WIDTH                                 -> 1
-#   bb)  otherwise:                                            0, 4, 7
-#     bba) >= SEVEN_NARROW_MIN of the rows have 1 run narrower than SEVEN_NARROW_WIDTH
-#          of the width                                        -> 7
-#     bbb) otherwise:                                          0, 4
-#       bbba) series of rows from the bottom with 1 run narrower than FOUR_STEM_WIDTH
-#             of the width >= FOUR_STEM_MIN of the height (the stem of 4)  -> 4
-#       bbbb) otherwise                                        -> 0
+# 1, 4   full-height columns: >= FULL_COLS_MIN columns with > FULL_COL_INK of the height
+#        in ink (the stem of 1 / the vertical stroke of 4; no other digit has them)
+#          rows with >= 2 runs >= ONE_FOUR_MULTI of the height -> 4, else 1
+# 2, 7   lower part (from LOW_START of the height down): >= TWO_SEVEN_MIN of its rows have
+#        exactly one THICK_RUN-px-or-wider run (diagonal / bottom bar; thin extras such as
+#        a teardrop are allowed)
+#          top TOP_ARC of the height: >= TWO_ARC_MIN of its rows with 2 runs (the arc of 2)
+#          -> 2, else 7 (bar or diagonal only, also a 7 without its top bar)
+# 5, 6   top TOP_ARC of the height has a row with one run ending at most LEFT_ONLY_X of the
+#        width from the left (the left stroke of 5 / 6, nothing on the right)
+#          top SIX_ARC of the height: >= SIX_ARC_MIN of its rows with 2 runs (the arc of 6)
+#          -> 6, else 5 (also a 6 whose lower loop is not closed)
+# 0 3 8 9  TEMPORARY, by the holes: 2 -> 8, 1 -> 0 (hole higher than ZERO_HOLE_MIN of the
+#        height) / 9, none -> 3
 
-MIDDLE_STROKES_MIN = 3        # a / b
 ROW_MIN_RUN = 3               # px: shorter pieces of ink in a row (bumps on an edge) are ignored
-SERIES_TOLERANCE = 5          # rows with more runs that may break a series counted from the bottom
-                              # (e.g. the bottom bar of 2 broken into pieces by the scan)
-TWO_BOTTOM_MIN = 0.50         # a1: part of the height
-ONE_MAX_WIDTH = 35            # ba: px
-SEVEN_NARROW_MIN = 0.80       # bba: part of the rows
-SEVEN_NARROW_WIDTH = 0.30     # bba: run shorter than this part of the width
-FOUR_STEM_MIN = 0.20          # bbba: part of the height, counted from the bottom
-FOUR_STEM_WIDTH = 0.25        # bbba: run shorter than this part of the width
+FULL_COL_INK = 0.90           # 1 / 4: part of the height a column must have in ink
+FULL_COLS_MIN = 4             # 1 / 4: number of such columns (measured: 4 -> 6, 1 -> 9, others <= 1)
+ONE_FOUR_MULTI = 0.25         # 4 vs 1: rows with >= 2 runs (measured: 4 -> 0.41-0.49, 1 -> 0.10)
+LOW_START = 0.45              # 2 / 7: lower part starts here (below the arc of 2)
+THICK_RUN = 8                 # 2 / 7: px, a "thick" run
+TWO_SEVEN_MIN = 0.80          # 2 / 7: part of the lower rows (2, 7: 0.85-1.0; others <= 0.71)
+TOP_ARC = 0.35                # 2 vs 7 and 5 / 6: top part of the height
+TWO_ARC_MIN = 0.55            # 2 vs 7: rows with 2 runs in the top part (2: 0.65-0.88, 7: 0.0)
+LEFT_ONLY_X = 0.35            # 5 / 6: the single run ends at most here (part of the width)
+SIX_ARC = 0.25                # 6 vs 5: top part with the arc of 6
+SIX_ARC_MIN = 0.55            # 6 vs 5: rows with 2 runs there (6: 0.61-0.79, 5: 0.0)
+ZERO_HOLE_MIN = 0.55          # 0 vs 9 (temporary): hole height, part of the digit height
 
 
 def runs_in_line(line, min_stroke=MIN_STROKE):
-    """Lengths of the separate ink runs (255) in one row / column, in order."""
+    """(start, end) of the separate ink runs (255) in one row / column, in order."""
     ink = np.concatenate(([0], (line == 255).astype(np.int8), [0]))
     starts = np.flatnonzero(np.diff(ink) == 1)
     ends = np.flatnonzero(np.diff(ink) == -1)
-    return [int(e - s) for s, e in zip(starts, ends) if e - s >= min_stroke]
+    return [(int(s), int(e)) for s, e in zip(starts, ends) if e - s >= min_stroke]
 
 
 def row_runs(img, min_stroke=ROW_MIN_RUN):
-    """Run lengths of every row, top to bottom."""
+    """Runs (start, end) of every row, top to bottom."""
     return [runs_in_line(img[y, :], min_stroke) for y in range(img.shape[0])]
 
 
-def series_from_bottom(flags, tolerance=SERIES_TOLERANCE):
-    """
-    Number of True rows counted from the last row up, until more than `tolerance`
-    False rows were met (a few odd rows, e.g. a bump on the edge of a bar, do not
-    end the series; they are not counted).
-    """
-    n = misses = 0
-    for f in reversed(flags):
-        if f:
-            n += 1
-        else:
-            misses += 1
-            if misses > tolerance:
-                break
-    return n
+def share(rows, test):
+    """Part of the rows for which test(runs) is true (0 for no rows)."""
+    return sum(1 for r in rows if test(r)) / len(rows) if rows else 0.0
 
 
 def digit_features(img):
-    """The measurements used by classify_architect_digit (also for debugging)."""
+    """The measurements used by classify_architect_digit (img already retouched)."""
     h, w = img.shape
-    runs = row_runs(img)
+    rows = row_runs(img)
+    top_arc = rows[:max(1, int(round(h * TOP_ARC)))]
+    six_arc = rows[:max(1, int(round(h * SIX_ARC)))]
+    low = rows[int(h * LOW_START):]
+    holes = get_inner_black_components(img)
     return {
         "w": w, "h": h,
-        "middle_strokes": middle_strokes(img),
-        "two_runs": sum(len(r) == 2 for r in runs) / h,
-        "one_run_bottom": series_from_bottom([len(r) == 1 for r in runs]) / h,
-        "seven_narrow": sum(len(r) == 1 and r[0] < SEVEN_NARROW_WIDTH * w for r in runs) / h,
-        "four_stem": series_from_bottom([len(r) == 1 and r[0] < FOUR_STEM_WIDTH * w for r in runs]) / h,
+        "full_cols": int(sum((img[:, x] == 255).sum() > FULL_COL_INK * h for x in range(w))),
+        "multi_rows": share(rows, lambda r: len(r) >= 2),
+        "one_thick_low": share(low, lambda r: sum(e - s >= THICK_RUN for s, e in r) == 1),
+        "two_top_arc": share(top_arc, lambda r: len(r) == 2),
+        "left_only": any(len(r) == 1 and r[0][1] <= LEFT_ONLY_X * w for r in top_arc),
+        "two_six_arc": share(six_arc, lambda r: len(r) == 2),
+        "holes": len(holes),
+        "hole_h": holes[0]["height"] / h if len(holes) == 1 else None,
     }
 
 
@@ -291,40 +290,29 @@ def clean_digit(img, noise_max=NOISE_MAX_AREA, hole_max=HOLE_FILL_MAX_AREA):
 
 def classify_architect_digit(img):
     """
-    Classifies an Architect clue digit with the decision tree described above.
+    Classifies an Architect clue digit with the rules described above.
     img: binary digit crop (ink = 255, paper = 0); it is retouched first (clean_digit).
     """
-    img = clean_digit(img)
-    f = digit_features(img)
-    h, w = img.shape
+    f = digit_features(clean_digit(img))
 
-    # a) 3 strokes on the middle vertical line: 2, 3, 5, 6, 8, 9
-    if f["middle_strokes"] >= MIDDLE_STROKES_MIN:
-        # a1) from the bottom up only one run per row for half of the height: 2
-        if f["one_run_bottom"] >= TWO_BOTTOM_MIN:
-            return 2
+    # 1, 4: full-height stroke
+    if f["full_cols"] >= FULL_COLS_MIN:
+        return 4 if f["multi_rows"] >= ONE_FOUR_MULTI else 1
 
-        # a2) 3, 5, 6, 8, 9 - by the holes
-        holes = get_inner_black_components(img)
-        if len(holes) >= 2:
-            return 8
-        if len(holes) == 1:
-            c = holes[0]
-            cy = (c["y_min"] + c["y_max"]) / 2
-            return 6 if cy > h * 0.5 else 9
-        return distinguish_3_5(img)
+    # 2, 7: one thick run per row in the lower part
+    if f["one_thick_low"] >= TWO_SEVEN_MIN:
+        return 2 if f["two_top_arc"] >= TWO_ARC_MIN else 7
 
-    # b) fewer strokes on the middle vertical line: 0, 1, 4, 7
-    # ba) narrow: 1
-    if w < ONE_MAX_WIDTH:
-        return 1
+    # 5, 6: only a left stroke somewhere in the top part
+    if f["left_only"]:
+        return 6 if f["two_six_arc"] >= SIX_ARC_MIN else 5
 
-    # bba) almost every row is one narrow run (the diagonal of 7)
-    if f["seven_narrow"] >= SEVEN_NARROW_MIN:
-        return 7
-
-    # bbba) narrow stem at the bottom: 4, else 0
-    return 4 if f["four_stem"] >= FOUR_STEM_MIN else 0
+    # 0, 3, 8, 9: TEMPORARY - by the holes
+    if f["holes"] >= 2:
+        return 8
+    if f["holes"] == 1:
+        return 0 if f["hole_h"] > ZERO_HOLE_MIN else 9
+    return 3
 
 def ocr_clue(rotated_img, clue):
     """Reads every digit of one clue and joins them: [1, 0] -> 10."""

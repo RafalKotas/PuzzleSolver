@@ -2,10 +2,9 @@
 Shows how every clue digit of ONE Architect scan was classified, with the measurements
 behind the rules of classify_architect_digit (ocr_digits.py):
 
-    value, size w x h and the features of the decision tree (digit_features):
-    strokes on the middle vertical line, part of the rows with 2 runs, rows with 1 run
-    counted from the bottom up, rows with 1 narrow run (7), narrow stem from the bottom (4),
-    number of holes and the hole centre
+    value, size w x h and the features of the rules (digit_features): full-height
+    columns, rows with >= 2 runs, lower rows with one thick run, arcs at the top,
+    a top row with only a left stroke, holes
 
 and saves every digit next to the other debug images of the puzzle:
     output/architect/logiMix/<year>/<month>/<puzzle>/clue_digits/
@@ -33,17 +32,28 @@ from processors.architect.logiMix.pipeline import process_architect_logi_mix
 from processors.common.ocr_digits_common import get_inner_black_components
 
 SCALE = 4
-CSV_COLUMNS = ["file", "side", "clue", "part", "value", "clue_value", "w", "h", "middle_strokes", "two_runs",
-               "one_run_bottom", "seven_narrow", "four_stem", "holes", "hole_cy"]
+FEATURES = ["full_cols", "multi_rows", "one_thick_low", "two_top_arc", "left_only", "two_six_arc",
+            "holes", "hole_h"]
+SHORT = {"full_cols": "fullcol", "multi_rows": "multi", "one_thick_low": "1thick", "two_top_arc": "2arc",
+         "left_only": "left", "two_six_arc": "6arc", "holes": "holes", "hole_h": "hole_h"}
+CSV_COLUMNS = ["file", "side", "clue", "part", "value", "clue_value", "w", "h"] + FEATURES
 
 
 def measure(crop):
+    """crop is already retouched (clean_digit)."""
     info = dict(ocr_digits.digit_features(crop))
     info["value"] = ocr_digits.classify_architect_digit(crop)
-    holes = get_inner_black_components(crop)
-    info["holes"] = len(holes)
-    info["hole_cy"] = (holes[0]["y_min"] + holes[0]["y_max"]) / 2 / crop.shape[0] if len(holes) == 1 else None
     return info
+
+
+def fmt(v):
+    if v is None:
+        return "-"
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, float):
+        return f"{v:.2f}"
+    return str(v)
 
 
 def main():
@@ -64,11 +74,11 @@ def main():
     rows = []
 
     print(f"columns: {r['tanksInColumns']}\nrows:    {r['tanksInRows']}\n")
-    print("mid = strokes on the middle vertical line, 2runs = rows with 2 runs, 1bottom = rows with\n"
-          "1 run from the bottom up, 7narrow = rows with 1 narrow run, 4stem = narrow stem from the bottom\n"
-          "(all as part of the height); holes + hole centre / h\n")
-    print(f"{'clue':10} {'val':>3} {'w x h':>8} {'mid':>3} {'2runs':>5} {'1bottom':>7} {'7narrow':>7} "
-          f"{'4stem':>5} {'holes':>5} {'hole_cy':>7}")
+    print("fullcol = columns > 90% ink (1 / 4), multi = rows with >= 2 runs (4 vs 1),\n"
+          "1thick = lower rows with one thick run (2 / 7), 2arc = top 35% rows with 2 runs (2 vs 7),\n"
+          "left = a top row with only a left stroke (5 / 6), 6arc = top 25% rows with 2 runs (6 vs 5),\n"
+          "holes / hole_h = holes and the hole height (0 3 8 9, temporary)\n")
+    print(f"{'clue':10} {'val':>3} {'w x h':>8} " + " ".join(f"{SHORT[k]:>7}" for k in FEATURES))
 
     # boxes in the review data are whole clues; the digits are cut out again from them
     for side, boxes, values in (("col", r["review"]["column_digits"], r["tanksInColumns"]),
@@ -78,20 +88,16 @@ def main():
             n, labels, stats, _ = cv2.connectedComponentsWithStats(clue)
             parts = sorted((s for s in stats[1:] if s[3] >= 0.5 * h), key=lambda s: s[0])
             for j, (px, py, pw, ph, _) in enumerate(parts):
-                crop = clue[py:py + ph, px:px + pw]
+                crop = ocr_digits.clean_digit(clue[py:py + ph, px:px + pw])   # as the classifier sees it
                 m = measure(crop)
-                hole_cy = "-" if m["hole_cy"] is None else f"{m['hole_cy']:.2f}"
-                print(f"{side} {i + 1:>2}.{j + 1:<3} {m['value']:>3} {m['w']:>3}x{m['h']:<4} {m['middle_strokes']:>3} "
-                      f"{m['two_runs']:5.2f} {m['one_run_bottom']:7.2f} {m['seven_narrow']:7.2f} "
-                      f"{m['four_stem']:5.2f} {m['holes']:>5} {hole_cy:>7}   (clue read as {value})")
+                print(f"{side} {i + 1:>2}.{j + 1:<3} {m['value']:>3} {m['w']:>3}x{m['h']:<4} "
+                      + " ".join(f"{fmt(m[k]):>7}" for k in FEATURES) + f"   (clue read as {value})")
                 name = f"{side}_{i + 1:02d}_{j + 1}_{m['value']}.png"
                 cv2.imwrite(os.path.join(out, name), crop)
                 big = cv2.resize(255 - crop, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_NEAREST)
                 cv2.imwrite(os.path.join(out, "big", name), big)
-                rows.append([name, side, i + 1, j + 1, m["value"], value, m["w"], m["h"], m["middle_strokes"],
-                             round(m["two_runs"], 3), round(m["one_run_bottom"], 3), round(m["seven_narrow"], 3),
-                             round(m["four_stem"], 3), m["holes"],
-                             "" if m["hole_cy"] is None else round(m["hole_cy"], 3)])
+                rows.append([name, side, i + 1, j + 1, m["value"], value, m["w"], m["h"]]
+                            + [fmt(m[k]) for k in FEATURES])
 
     with open(os.path.join(out, "features.csv"), "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
