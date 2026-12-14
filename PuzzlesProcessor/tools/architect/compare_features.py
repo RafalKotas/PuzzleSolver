@@ -88,11 +88,10 @@ def norm_num(v):
     v = str(v).strip()
     if v == "" or v.lower() in ("none", "null", "nan"):
         return None
-    try:
-        f = float(v)
-        return str(int(f)) if f.is_integer() else v
-    except ValueError:
+    if not re.fullmatch(r"-?\d+(\.\d+)?", v):          # e.g. "13_1": text (float() would read it as 131)
         return v
+    f = float(v)
+    return str(int(f)) if f.is_integer() else v
 
 
 def norm_text(v):

@@ -1,0 +1,21 @@
+# tools/slitherlink
+
+Accuracy check of the Slitherlink (logiMix) recognition, the same way as tools/architect.
+Run from the project root.
+
+| Tool | What it does |
+|---|---|
+| `collect_features.py` | Runs the pipeline on the selected scans: `review/slitherlink/slitherlink_features_detected.csv`, `cache.json`, review images |
+| `compare_features.py` | Detected vs `logs_and_notes/slitherlink_manual_features.csv`: `features_report.txt`, `problems.html`, `problems.csv` |
+
+Checked features: difficulty, filename, height, width.
+
+## A sample
+
+```
+python -m tools.slitherlink.collect_features --sample 30 --seed 1
+python -m tools.slitherlink.compare_features --manual logs_and_notes/slitherlink_manual_features.csv
+```
+
+Selection options as in batch_runner.py (`--source --year --month --puzzle --sample --seed --limit`).
+Only puzzles in both tables are compared. After changing the pipeline use `--force`.

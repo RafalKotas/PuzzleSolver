@@ -191,7 +191,7 @@ def process_slither_link_logi_mix(path, debug=True):
     # Final: Assemble puzzle metadata into a JSON structure.
     # Includes source, year, month, puzzle_id, width, height.
     # Board and filename will be added after OCR of the cleaned grid.
-    return {
+    result = {
         "path": path,
         "output_dir": output_dir,
         "base": base,
@@ -203,5 +203,28 @@ def process_slither_link_logi_mix(path, debug=True):
         "width": width,
         "board": board,
         "filename": filename,
-        "puzzle_id": puzzle_id
+        "puzzle_id": puzzle_id,
+        # Data for the review tools (tools/slitherlink); not written to the puzzle JSON.
+        "review": review_data(rotated_bin_img_cleaned, digits_sorted, stars, dots_clean, cells),
+    }
+
+    return result
+
+
+def review_data(image, filename_digits, stars, dots, cells):
+    """
+        Everything that was read, in the coordinates of the rotated image, so a review
+        tool can draw it: filename characters, stars, grid dots and the cells
+        (TL, TR, BL, BR corners, row by row - in the same order as the board).
+    """
+    def box(b):
+        x, y, w, h = b
+        return int(x), int(y), int(w), int(h)
+
+    return {
+        "image": image,
+        "filename_digits": [box(d["bbox"]) for d in filename_digits],
+        "stars": [box(s["bbox"]) for s in stars],
+        "dots": [box(d["bbox"]) for d in dots],
+        "cells": [tuple((int(px), int(py)) for px, py in cell) for cell in cells],
     }
