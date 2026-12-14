@@ -37,7 +37,7 @@ from processors.slitherlink.logiMix.debug import (debug_largest_component_with_m
                                                   debug_clean_grid, #263
                                                   debug_stars_bbox
                                                   ) #278
-from processors.slitherlink.logiMix.ocr_board import detect_board_from_cells
+from processors.slitherlink.logiMix.ocr_board import detect_board_from_cells, debug_board_digits
 from processors.slitherlink.logiMix.ocr_stars import find_stars
 
 def process_slither_link_logi_mix(path, debug=True):
@@ -168,15 +168,10 @@ def process_slither_link_logi_mix(path, debug=True):
     board_dir = os.path.join(output_dir, "board")
     os.makedirs(board_dir, exist_ok=True)
 
-    # Step 22: For each cell, crop the inner square (digit area), remove noise, and keep only digit components.
+    # Step 22: For each cell, find the digit in the inner square and take it whole (ocr_board.cell_digit).
     # Produce a clean puzzle grid containing only digits and cell borders.
-    debug_clean_grid(
-        rotated_bin_img_cleaned,
-        cells,
-        os.path.join(board_dir, "grid_clean.png"),
-        crop_inner_square,
-        filter_inner_components
-    )
+    # The whole digits (not only their part inside the inner square), as they are classified.
+    debug_board_digits(rotated_bin_img_cleaned, cells, os.path.join(board_dir, "grid_clean.png"))
 
     # Step 23: Detect digits on board.
     board = detect_board_from_cells(rotated_bin_img_cleaned, cells, height, width)
