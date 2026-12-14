@@ -4,7 +4,6 @@ import os
 from processors.common.utils import detect_puzzle_type_from_path
 from processors.common.logiMix.pre_pipeline import run_logi_mix_pre_pipeline
 from processors.common.ocr_digits_common import recognize_filename_digits
-from processors.common.logiMix.ocr_difficulty import filter_star_components
 from processors.common.logiMix.common_preprocessing import (find_largest_component, #158
                                                           extract_largest_component_region) #168
 
@@ -39,6 +38,7 @@ from processors.slitherlink.logiMix.debug import (debug_largest_component_with_m
                                                   debug_stars_bbox
                                                   ) #278
 from processors.slitherlink.logiMix.ocr_board import detect_board_from_cells
+from processors.slitherlink.logiMix.ocr_stars import find_stars
 
 def process_slither_link_logi_mix(path, debug=True):
     puzzle_type = detect_puzzle_type_from_path(path)
@@ -181,8 +181,9 @@ def process_slither_link_logi_mix(path, debug=True):
     # Step 23: Detect digits on board.
     board = detect_board_from_cells(rotated_bin_img_cleaned, cells, height, width)
 
-    # Step 24: Detect difficulty stars
-    stars = filter_star_components(rot_components, rotated_filename_components)
+    # Step 24: Detect difficulty stars (only in the top-left part of the background,
+    # so hand-written notes around the frame are not counted).
+    stars, stars_rejected = find_stars(rot_components, rotated_filename_components, pre["white_frame_rot"])
     difficulty = len(stars)
 
     debug_stars_bbox(
