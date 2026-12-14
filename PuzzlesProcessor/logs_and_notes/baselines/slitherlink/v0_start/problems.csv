@@ -1,0 +1,26 @@
+source,year,month,puzzle_no,failed,n_failed,difficulty_detected,difficulty_manual,filename_detected,filename_manual,height_detected,height_manual,width_detected,width_manual,error,path
+logiMix,2022,10,43_1,difficulty,1,0,2,w05469,w05469,10,10,15,15,,data/slitherlink/logiMix/2022/10/43_1.png
+logiMix,2023,1,51,difficulty;filename;height;width,4,,2,,w05705,,23,,17,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2023/01/51.png
+logiMix,2023,10,10_1_edited,difficulty;filename;height;width,4,,1,,w05673,,10,,15,ValueError: max() arg is an empty sequence,data/slitherlink/logiMix/2023/10/10_1_edited.png
+logiMix,2023,10,15_1_edited,difficulty,1,2,1,w05675,w05675,10,10,15,15,,data/slitherlink/logiMix/2023/10/15_1_edited.png
+logiMix,2023,11,3_edited,difficulty,1,93,1,w05692,w05692,11,11,11,11,,data/slitherlink/logiMix/2023/11/3_edited.png
+logiMix,2023,11,10_2_edited,difficulty;filename;height;width,4,,1,,w05694,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2023/11/10_2_edited.png
+logiMix,2023,11,15_1_edited,difficulty;filename;height;width,4,,1,,w05695,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2023/11/15_1_edited.png
+logiMix,2023,11,24_1_edited,difficulty,1,12,2,w05697,w05697,10,10,15,15,,data/slitherlink/logiMix/2023/11/24_1_edited.png
+logiMix,2023,11,24_2_edited,difficulty;filename;height;width,4,,2,,w05698,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2023/11/24_2_edited.png
+logiMix,2023,11,29_1_edited,difficulty,1,15,2,w05699,w05699,10,10,15,15,,data/slitherlink/logiMix/2023/11/29_1_edited.png
+logiMix,2023,11,38_2_edited,difficulty;filename;height;width,4,,2,,w05702,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2023/11/38_2_edited.png
+logiMix,2024,1,10_2_edited,difficulty;filename;height;width,4,,1,,w05728,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2024/01/10_2_edited.png
+logiMix,2024,1,15_2_edited,difficulty;filename;height;width,4,,1,,w05730,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2024/01/15_2_edited.png
+logiMix,2024,2,43_1,difficulty,1,1,2,w05751,w05751,10,10,15,15,,data/slitherlink/logiMix/2024/02/43_1.png
+logiMix,2024,3,15_1_edited,difficulty,1,3,1,w05787,w05787,10,10,15,15,,data/slitherlink/logiMix/2024/03/15_1_edited.png
+logiMix,2024,3,24_1_edited,difficulty;filename;height;width,4,,2,,w05789,,10,,15,ValueError: max() arg is an empty sequence,data/slitherlink/logiMix/2024/03/24_1_edited.png
+logiMix,2024,4,3_edited,difficulty;filename;height;width,4,,1,,w05798,,11,,11,ValueError: max() arg is an empty sequence,data/slitherlink/logiMix/2024/04/3_edited.png
+logiMix,2024,4,24_1_edited,difficulty;filename;height;width,4,,2,,w05803,,10,,15,ValueError: max() arg is an empty sequence,data/slitherlink/logiMix/2024/04/24_1_edited.png
+logiMix,2024,4,43_1_edited,difficulty;filename;height;width,4,,2,,w05809,,10,,15,ValueError: max() arg is an empty sequence,data/slitherlink/logiMix/2024/04/43_1_edited.png
+logiMix,2024,5,3_edited,difficulty,1,3,1,w05812,w05812,11,11,11,11,,data/slitherlink/logiMix/2024/05/3_edited.png
+logiMix,2024,5,15_1_edited,difficulty;filename;height;width,4,,1,,w05815,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2024/05/15_1_edited.png
+logiMix,2024,5,43_1_edited,difficulty,1,3,2,w05823,w05823,10,10,15,15,,data/slitherlink/logiMix/2024/05/43_1_edited.png
+logiMix,2025,5,3,difficulty,1,2,1,w05968,w05968,11,11,11,11,,data/slitherlink/logiMix/2025/05/3.png
+logiMix,2025,7,43_2,difficulty,1,0,2,w06055,w06055,10,10,15,15,,data/slitherlink/logiMix/2025/07/43_2.png
+logiMix,2026,12,24_2,difficulty;filename;height;width,4,,2,,w06329,,10,,15,error: Unknown C++ exception from OpenCV code,data/slitherlink/logiMix/2026/12/24_2.png
