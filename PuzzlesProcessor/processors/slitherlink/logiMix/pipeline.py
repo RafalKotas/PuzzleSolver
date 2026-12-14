@@ -23,7 +23,8 @@ from processors.slitherlink.logiMix.ocr_dots import (find_grid_dots, #173
                                                      generate_grid_points, #239
                                                      generate_cells, #249
                                                      crop_inner_square, #267
-                                                     filter_inner_components #268
+                                                     filter_inner_components, #268
+                                                     line_max_gap
                                                      )
 from processors.slitherlink.logiMix.debug import (debug_largest_component_with_margin, #159
                                                   debug_grid_dots, #174
@@ -114,7 +115,8 @@ def process_slither_link_logi_mix(path, debug=True):
 
     # Step 18: Collect all X-values, cluster them into column groups, and compute column centers.
     # The number of column groups defines puzzle width.
-    col_groups = group_x_into_columns(xs_unique, max_gap=10)
+    # max_gap = half of the dot pitch (not a fixed 10 px): a tilted column with missing dots stays one column.
+    col_groups = group_x_into_columns(xs_unique, max_gap=line_max_gap(rows_dots, axis=0))
     col_centers = compute_col_centers(col_groups)
 
     # WIDTH # 2nd property
@@ -130,7 +132,8 @@ def process_slither_link_logi_mix(path, debug=True):
     # The number of row groups defines puzzle height.
     ys = collect_all_y(rows_dots)
     ys_unique = unique_sorted(ys)
-    row_groups = group_y_into_rows(ys_unique, max_gap=10)
+    # max_gap = half of the dot pitch (not a fixed 10 px): a tilted row with missing dots stays one row.
+    row_groups = group_y_into_rows(ys_unique, max_gap=line_max_gap(rows_dots, axis=1))
     row_centers = compute_row_centers(row_groups)
 
     height = len(row_groups) - 1
