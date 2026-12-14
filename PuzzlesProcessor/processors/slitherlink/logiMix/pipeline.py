@@ -42,7 +42,7 @@ from processors.slitherlink.logiMix.ocr_board import detect_board_from_cells
 def process_slither_link_logi_mix(path, debug=True):
     puzzle_type = detect_puzzle_type_from_path(path)
 
-    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug)
+    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug, pad_rotation=True, clean_filename=True)
 
     rotated_bin_img_cleaned = pre["rotated_bin_img_cleaned"]
     rotated_filename_components = pre["rot_filename_components"]
