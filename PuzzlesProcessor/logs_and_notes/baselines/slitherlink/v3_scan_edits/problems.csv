@@ -1,0 +1,10 @@
+source,year,month,puzzle_no,failed,n_failed,difficulty_detected,difficulty_manual,filename_detected,filename_manual,height_detected,height_manual,width_detected,width_manual,error,path
+logiMix,2022,10,43_1,difficulty,1,0,2,w05469,w05469,10,10,15,15,,data/slitherlink/logiMix/2022/10/43_1.png
+logiMix,2023,10,10_2_edited,height;width,2,1,1,w05674,w05674,0,10,1,15,,data/slitherlink/logiMix/2023/10/10_2_edited.png
+logiMix,2023,10,15_1_edited,difficulty,1,2,1,w05675,w05675,10,10,15,15,,data/slitherlink/logiMix/2023/10/15_1_edited.png
+logiMix,2023,10,38_1_edited,height,1,2,2,w05681,w05681,9,10,15,15,,data/slitherlink/logiMix/2023/10/38_1_edited.png
+logiMix,2024,1,15_2_edited,difficulty,1,0,1,w05730,w05730,10,10,15,15,,data/slitherlink/logiMix/2024/01/15_2_edited.png
+logiMix,2024,2,43_1,difficulty,1,1,2,w05751,w05751,10,10,15,15,,data/slitherlink/logiMix/2024/02/43_1.png
+logiMix,2024,3,15_1_edited,difficulty,1,3,1,w05787,w05787,10,10,15,15,,data/slitherlink/logiMix/2024/03/15_1_edited.png
+logiMix,2025,5,3,difficulty,1,2,1,w05968,w05968,11,11,11,11,,data/slitherlink/logiMix/2025/05/3.png
+logiMix,2025,7,43_2,difficulty,1,0,2,w06055,w06055,10,10,15,15,,data/slitherlink/logiMix/2025/07/43_2.png

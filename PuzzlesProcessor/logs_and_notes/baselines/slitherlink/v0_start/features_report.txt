@@ -1,0 +1,132 @@
+Manual table : logs_and_notes/slitherlink_manual_features.csv (560 rows)
+Detected     : logs_and_notes/baselines/slitherlink/v0_start/slitherlink_features_detected.csv (560 rows)
+Compared     : 549 puzzles (in both tables)
+
+SUMMARY (wrong / compared)
+  difficulty                        :   25  (  4.6%)
+  filename                          :   14  (  2.6%)
+  height                            :   14  (  2.6%)
+  width                             :   14  (  2.6%)
+  pipeline errors                   :   14  (  2.6%)  - counted as wrong everywhere
+  puzzles with any feature wrong    :   25  (  4.6%)
+
+==============================================================================
+1. DIFFICULTY WRONG - 25 (4.6%)
+==============================================================================
+logiMix 2022/10/43_1           manual       2   detected       0
+logiMix 2023/01/51             manual       2   detected  (none)
+logiMix 2023/10/10_1_edited    manual       1   detected  (none)
+logiMix 2023/10/15_1_edited    manual       1   detected       2
+logiMix 2023/11/3_edited       manual       1   detected      93
+logiMix 2023/11/10_2_edited    manual       1   detected  (none)
+logiMix 2023/11/15_1_edited    manual       1   detected  (none)
+logiMix 2023/11/24_1_edited    manual       2   detected      12
+logiMix 2023/11/24_2_edited    manual       2   detected  (none)
+logiMix 2023/11/29_1_edited    manual       2   detected      15
+logiMix 2023/11/38_2_edited    manual       2   detected  (none)
+logiMix 2024/01/10_2_edited    manual       1   detected  (none)
+logiMix 2024/01/15_2_edited    manual       1   detected  (none)
+logiMix 2024/02/43_1           manual       2   detected       1
+logiMix 2024/03/15_1_edited    manual       1   detected       3
+logiMix 2024/03/24_1_edited    manual       2   detected  (none)
+logiMix 2024/04/3_edited       manual       1   detected  (none)
+logiMix 2024/04/24_1_edited    manual       2   detected  (none)
+logiMix 2024/04/43_1_edited    manual       2   detected  (none)
+logiMix 2024/05/3_edited       manual       1   detected       3
+logiMix 2024/05/15_1_edited    manual       1   detected  (none)
+logiMix 2024/05/43_1_edited    manual       2   detected       3
+logiMix 2025/05/3              manual       1   detected       2
+logiMix 2025/07/43_2           manual       2   detected       0
+logiMix 2026/12/24_2           manual       2   detected  (none)
+
+==============================================================================
+2. FILENAME WRONG - 14 (2.6%)
+==============================================================================
+logiMix 2023/01/51             manual  w05705   detected  (none)   wrong length
+logiMix 2023/10/10_1_edited    manual  w05673   detected  (none)   wrong length
+logiMix 2023/11/10_2_edited    manual  w05694   detected  (none)   wrong length
+logiMix 2023/11/15_1_edited    manual  w05695   detected  (none)   wrong length
+logiMix 2023/11/24_2_edited    manual  w05698   detected  (none)   wrong length
+logiMix 2023/11/38_2_edited    manual  w05702   detected  (none)   wrong length
+logiMix 2024/01/10_2_edited    manual  w05728   detected  (none)   wrong length
+logiMix 2024/01/15_2_edited    manual  w05730   detected  (none)   wrong length
+logiMix 2024/03/24_1_edited    manual  w05789   detected  (none)   wrong length
+logiMix 2024/04/3_edited       manual  w05798   detected  (none)   wrong length
+logiMix 2024/04/24_1_edited    manual  w05803   detected  (none)   wrong length
+logiMix 2024/04/43_1_edited    manual  w05809   detected  (none)   wrong length
+logiMix 2024/05/15_1_edited    manual  w05815   detected  (none)   wrong length
+logiMix 2026/12/24_2           manual  w06329   detected  (none)   wrong length
+
+==============================================================================
+3. HEIGHT WRONG - 14 (2.6%)
+==============================================================================
+logiMix 2023/01/51             manual      23   detected  (none)
+logiMix 2023/10/10_1_edited    manual      10   detected  (none)
+logiMix 2023/11/10_2_edited    manual      10   detected  (none)
+logiMix 2023/11/15_1_edited    manual      10   detected  (none)
+logiMix 2023/11/24_2_edited    manual      10   detected  (none)
+logiMix 2023/11/38_2_edited    manual      10   detected  (none)
+logiMix 2024/01/10_2_edited    manual      10   detected  (none)
+logiMix 2024/01/15_2_edited    manual      10   detected  (none)
+logiMix 2024/03/24_1_edited    manual      10   detected  (none)
+logiMix 2024/04/3_edited       manual      11   detected  (none)
+logiMix 2024/04/24_1_edited    manual      10   detected  (none)
+logiMix 2024/04/43_1_edited    manual      10   detected  (none)
+logiMix 2024/05/15_1_edited    manual      10   detected  (none)
+logiMix 2026/12/24_2           manual      10   detected  (none)
+
+==============================================================================
+4. WIDTH WRONG - 14 (2.6%)
+==============================================================================
+logiMix 2023/01/51             manual      17   detected  (none)
+logiMix 2023/10/10_1_edited    manual      15   detected  (none)
+logiMix 2023/11/10_2_edited    manual      15   detected  (none)
+logiMix 2023/11/15_1_edited    manual      15   detected  (none)
+logiMix 2023/11/24_2_edited    manual      15   detected  (none)
+logiMix 2023/11/38_2_edited    manual      15   detected  (none)
+logiMix 2024/01/10_2_edited    manual      15   detected  (none)
+logiMix 2024/01/15_2_edited    manual      15   detected  (none)
+logiMix 2024/03/24_1_edited    manual      15   detected  (none)
+logiMix 2024/04/3_edited       manual      11   detected  (none)
+logiMix 2024/04/24_1_edited    manual      15   detected  (none)
+logiMix 2024/04/43_1_edited    manual      15   detected  (none)
+logiMix 2024/05/15_1_edited    manual      15   detected  (none)
+logiMix 2026/12/24_2           manual      15   detected  (none)
+
+==============================================================================
+FILENAME CHARACTER CONFUSIONS (manual -> detected, same length only)
+==============================================================================
+(none)
+
+==============================================================================
+PIPELINE ERRORS - 14
+==============================================================================
+logiMix 2023/01/51             error: Unknown C++ exception from OpenCV code
+logiMix 2023/10/10_1_edited    ValueError: max() arg is an empty sequence
+logiMix 2023/11/10_2_edited    error: Unknown C++ exception from OpenCV code
+logiMix 2023/11/15_1_edited    error: Unknown C++ exception from OpenCV code
+logiMix 2023/11/24_2_edited    error: Unknown C++ exception from OpenCV code
+logiMix 2023/11/38_2_edited    error: Unknown C++ exception from OpenCV code
+logiMix 2024/01/10_2_edited    error: Unknown C++ exception from OpenCV code
+logiMix 2024/01/15_2_edited    error: Unknown C++ exception from OpenCV code
+logiMix 2024/03/24_1_edited    ValueError: max() arg is an empty sequence
+logiMix 2024/04/3_edited       ValueError: max() arg is an empty sequence
+logiMix 2024/04/24_1_edited    ValueError: max() arg is an empty sequence
+logiMix 2024/04/43_1_edited    ValueError: max() arg is an empty sequence
+logiMix 2024/05/15_1_edited    error: Unknown C++ exception from OpenCV code
+logiMix 2026/12/24_2           error: Unknown C++ exception from OpenCV code
+
+ONLY IN THE DETECTED TABLE (not in the manual table): 11
+  logiMix 2024/03/51
+  logiMix 2025/09/51
+  logiMix 2025/10/51
+  logiMix 2025/11/43_2
+  logiMix 2026/02/43_1
+  logiMix 2026/02/43_2
+  logiMix 2026/02/51
+  logiMix 2026/03/43_1
+  logiMix 2026/09/10_1
+  logiMix 2026/09/43_1
+  logiMix 2026/11/51
+
+Manual rows without a detected scan (not processed / no scan): 11

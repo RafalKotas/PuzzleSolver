@@ -3,12 +3,27 @@ import numpy as np
 from processors.slitherlink.logiMix.debug import debug_grid_dots_full
 import os
 
+# Grid dot size. Most dots are 38-42 px, but in parts of some scans they come out
+# 1-2 px lower (2023/11/51: 39-40 x 36-37 px, same ink), so the lower limit is 33.
+# The w/h ratio keeps thin strokes (a "1", line pieces) out.
+DOT_MIN_SIZE = 33
+DOT_MAX_SIZE = 50
+DOT_MIN_RATIO = 0.8
+DOT_MAX_RATIO = 1.25
+
+# Row / column grouping: values closer than this part of the dot pitch belong to one
+# row (column). The old fixed 10 px split a slightly tilted row when its middle dots
+# were missing (2023/11/51: y 1567-1570 on the right, 1581-1583 on the left).
+LINE_GAP_PART = 0.5
+DEFAULT_PITCH = 160
+
+
 def find_grid_dots(region_bin, offset):
     """
     Detect grid dots inside the extracted puzzle region.
-    Only components matching the expected LogiMix dot size (~38–50 px)
-    are considered valid grid dots. Returned coordinates are offset-adjusted
-    to match the full rotated image.
+    Only components matching the expected LogiMix dot size (DOT_MIN_SIZE..DOT_MAX_SIZE,
+    roughly round) are considered valid grid dots. Returned coordinates are
+    offset-adjusted to match the full rotated image.
     """
 
     ox, oy = offset
@@ -21,8 +36,9 @@ def find_grid_dots(region_bin, offset):
         x, y, w, h, area = stats[i]
         cx, cy = centroids[i]
 
-        # LogiMix grid dots have a characteristic size.
-        if 38 <= w <= 50 and 38 <= h <= 50:
+        # LogiMix grid dots have a characteristic size and are roughly round.
+        if (DOT_MIN_SIZE <= w <= DOT_MAX_SIZE and DOT_MIN_SIZE <= h <= DOT_MAX_SIZE
+                and DOT_MIN_RATIO <= w / h <= DOT_MAX_RATIO):
             dots.append({
                 "bbox": (x + ox, y + oy, w, h),
                 "center": (int(cx + ox), int(cy + oy))
@@ -202,6 +218,28 @@ def group_y_into_rows(ys_unique, max_gap=10):
 
     row_groups.append(current)
     return row_groups
+
+def dot_pitch(rows_dots, axis):
+    """
+    Typical distance between neighbouring grid dots:
+      axis=0 (x): median dx between neighbours inside the rows,
+      axis=1 (y): median dy between the median y of consecutive rows.
+    A missing dot gives a double step, but the median ignores the few of them.
+    """
+    if axis == 0:
+        steps = [row[i + 1]["center"][0] - row[i]["center"][0]
+                 for row in rows_dots for i in range(len(row) - 1)]
+    else:
+        ys = sorted(np.median([d["center"][1] for d in row]) for row in rows_dots if row)
+        steps = [ys[i + 1] - ys[i] for i in range(len(ys) - 1)]
+    steps = [s for s in steps if s > 0]
+    return float(np.median(steps)) if steps else DEFAULT_PITCH
+
+
+def line_max_gap(rows_dots, axis, part=LINE_GAP_PART):
+    """max_gap for group_x_into_columns (axis=0) / group_y_into_rows (axis=1)."""
+    return part * dot_pitch(rows_dots, axis)
+
 
 def compute_row_centers(row_groups):
     row_centers = []

@@ -4,7 +4,6 @@ import os
 from processors.common.utils import detect_puzzle_type_from_path
 from processors.common.logiMix.pre_pipeline import run_logi_mix_pre_pipeline
 from processors.common.ocr_digits_common import recognize_filename_digits
-from processors.common.logiMix.ocr_difficulty import filter_star_components
 from processors.common.logiMix.common_preprocessing import (find_largest_component, #158
                                                           extract_largest_component_region) #168
 
@@ -23,7 +22,8 @@ from processors.slitherlink.logiMix.ocr_dots import (find_grid_dots, #173
                                                      generate_grid_points, #239
                                                      generate_cells, #249
                                                      crop_inner_square, #267
-                                                     filter_inner_components #268
+                                                     filter_inner_components, #268
+                                                     line_max_gap
                                                      )
 from processors.slitherlink.logiMix.debug import (debug_largest_component_with_margin, #159
                                                   debug_grid_dots, #174
@@ -37,12 +37,13 @@ from processors.slitherlink.logiMix.debug import (debug_largest_component_with_m
                                                   debug_clean_grid, #263
                                                   debug_stars_bbox
                                                   ) #278
-from processors.slitherlink.logiMix.ocr_board import detect_board_from_cells
+from processors.slitherlink.logiMix.ocr_board import detect_board_from_cells, debug_board_digits
+from processors.slitherlink.logiMix.ocr_stars import find_stars
 
 def process_slither_link_logi_mix(path, debug=True):
     puzzle_type = detect_puzzle_type_from_path(path)
 
-    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug)
+    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug, pad_rotation=True, clean_filename=True)
 
     rotated_bin_img_cleaned = pre["rotated_bin_img_cleaned"]
     rotated_filename_components = pre["rot_filename_components"]
@@ -114,7 +115,8 @@ def process_slither_link_logi_mix(path, debug=True):
 
     # Step 18: Collect all X-values, cluster them into column groups, and compute column centers.
     # The number of column groups defines puzzle width.
-    col_groups = group_x_into_columns(xs_unique, max_gap=10)
+    # max_gap = half of the dot pitch (not a fixed 10 px): a tilted column with missing dots stays one column.
+    col_groups = group_x_into_columns(xs_unique, max_gap=line_max_gap(rows_dots, axis=0))
     col_centers = compute_col_centers(col_groups)
 
     # WIDTH # 2nd property
@@ -130,7 +132,8 @@ def process_slither_link_logi_mix(path, debug=True):
     # The number of row groups defines puzzle height.
     ys = collect_all_y(rows_dots)
     ys_unique = unique_sorted(ys)
-    row_groups = group_y_into_rows(ys_unique, max_gap=10)
+    # max_gap = half of the dot pitch (not a fixed 10 px): a tilted row with missing dots stays one row.
+    row_groups = group_y_into_rows(ys_unique, max_gap=line_max_gap(rows_dots, axis=1))
     row_centers = compute_row_centers(row_groups)
 
     height = len(row_groups) - 1
@@ -165,21 +168,17 @@ def process_slither_link_logi_mix(path, debug=True):
     board_dir = os.path.join(output_dir, "board")
     os.makedirs(board_dir, exist_ok=True)
 
-    # Step 22: For each cell, crop the inner square (digit area), remove noise, and keep only digit components.
+    # Step 22: For each cell, find the digit in the inner square and take it whole (ocr_board.cell_digit).
     # Produce a clean puzzle grid containing only digits and cell borders.
-    debug_clean_grid(
-        rotated_bin_img_cleaned,
-        cells,
-        os.path.join(board_dir, "grid_clean.png"),
-        crop_inner_square,
-        filter_inner_components
-    )
+    # The whole digits (not only their part inside the inner square), as they are classified.
+    debug_board_digits(rotated_bin_img_cleaned, cells, os.path.join(board_dir, "grid_clean.png"))
 
     # Step 23: Detect digits on board.
     board = detect_board_from_cells(rotated_bin_img_cleaned, cells, height, width)
 
-    # Step 24: Detect difficulty stars
-    stars = filter_star_components(rot_components, rotated_filename_components)
+    # Step 24: Detect difficulty stars (only in the top-left part of the background,
+    # so hand-written notes around the frame are not counted).
+    stars, stars_rejected = find_stars(rot_components, rotated_filename_components, pre["white_frame_rot"])
     difficulty = len(stars)
 
     debug_stars_bbox(
@@ -191,7 +190,7 @@ def process_slither_link_logi_mix(path, debug=True):
     # Final: Assemble puzzle metadata into a JSON structure.
     # Includes source, year, month, puzzle_id, width, height.
     # Board and filename will be added after OCR of the cleaned grid.
-    return {
+    result = {
         "path": path,
         "output_dir": output_dir,
         "base": base,
@@ -203,5 +202,28 @@ def process_slither_link_logi_mix(path, debug=True):
         "width": width,
         "board": board,
         "filename": filename,
-        "puzzle_id": puzzle_id
+        "puzzle_id": puzzle_id,
+        # Data for the review tools (tools/slitherlink); not written to the puzzle JSON.
+        "review": review_data(rotated_bin_img_cleaned, digits_sorted, stars, dots_clean, cells),
+    }
+
+    return result
+
+
+def review_data(image, filename_digits, stars, dots, cells):
+    """
+        Everything that was read, in the coordinates of the rotated image, so a review
+        tool can draw it: filename characters, stars, grid dots and the cells
+        (TL, TR, BL, BR corners, row by row - in the same order as the board).
+    """
+    def box(b):
+        x, y, w, h = b
+        return int(x), int(y), int(w), int(h)
+
+    return {
+        "image": image,
+        "filename_digits": [box(d["bbox"]) for d in filename_digits],
+        "stars": [box(s["bbox"]) for s in stars],
+        "dots": [box(d["bbox"]) for d in dots],
+        "cells": [tuple((int(px), int(py)) for px, py in cell) for cell in cells],
     }

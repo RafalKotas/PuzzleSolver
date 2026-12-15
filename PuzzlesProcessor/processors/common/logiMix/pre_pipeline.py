@@ -31,14 +31,19 @@ from processors.common.logiMix.ocr_filename import (
 # typical character height, or lower than this part of it, is not a filename character.
 FILENAME_MAX_CENTRE_SHIFT = 0.5
 FILENAME_MIN_HEIGHT = 0.5
+# ... and a component with less ink than this part of the typical character area is a speck
+# (2026/12/24_2: speck 94 px vs characters 553-607 px; a "1" has ~0.5 of a typical area).
+FILENAME_MIN_AREA = 0.3
 
 
-def clean_filename_group(components, expected_count=6,
-                         max_shift=FILENAME_MAX_CENTRE_SHIFT, min_height=FILENAME_MIN_HEIGHT):
+
+def clean_filename_group(components, expected_count=6, max_shift=FILENAME_MAX_CENTRE_SHIFT,
+                         min_height=FILENAME_MIN_HEIGHT, min_area=FILENAME_MIN_AREA):
     """
     Removes components that are not filename characters from the group found by
-    find_filename_group (e.g. a speck just below-left of the "a"):
+    find_filename_group (e.g. a speck just below-left of the "a", or under the last digit):
       - too small: height < min_height · median height of the group,
+      - too little ink: area < min_area · median area of the group,
       - off the text line: centre more than max_shift · median height above / below
         the median centre of the group,
     and if there are still more than expected_count, keeps the expected_count
@@ -48,11 +53,14 @@ def clean_filename_group(components, expected_count=6,
     if len(components) <= 1:
         return list(components)
     heights = sorted(c["bbox"][3] for c in components)
+    areas = sorted(c["area"] for c in components)
     centres = sorted(c["bbox"][1] + c["bbox"][3] / 2 for c in components)
     med_h = heights[len(heights) // 2]
+    med_area = areas[len(areas) // 2]
     med_cy = centres[len(centres) // 2]
     kept = [c for c in components
             if c["bbox"][3] >= min_height * med_h
+            and c["area"] >= min_area * med_area
             and abs(c["bbox"][1] + c["bbox"][3] / 2 - med_cy) <= max_shift * med_h]
     if len(kept) > expected_count:
         kept = sorted(kept, key=lambda c: c["bbox"][0])[-expected_count:]
