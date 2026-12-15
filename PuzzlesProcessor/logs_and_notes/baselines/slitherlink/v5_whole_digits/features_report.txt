@@ -1,0 +1,49 @@
+Manual table : logs_and_notes/slitherlink_manual_features.csv (560 rows)
+Detected     : review\slitherlink\slitherlink_features_detected.csv (560 rows)
+Compared     : 559 puzzles (in both tables)
+
+SUMMARY (wrong / compared)
+  difficulty                        :    4  (  0.7%)
+  filename                          :    0  (  0.0%)
+  height                            :    0  (  0.0%)
+  width                             :    0  (  0.0%)
+  pipeline errors                   :    0  (  0.0%)  - counted as wrong everywhere
+  puzzles with any feature wrong    :    4  (  0.7%)
+
+==============================================================================
+1. DIFFICULTY WRONG - 4 (0.7%)
+==============================================================================
+logiMix 2022/10/43_1           manual       2   detected       0
+logiMix 2024/02/43_1           manual       2   detected       1
+logiMix 2025/05/3              manual       1   detected       2
+logiMix 2025/07/43_2           manual       2   detected       0
+
+==============================================================================
+2. FILENAME WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+3. HEIGHT WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+4. WIDTH WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+FILENAME CHARACTER CONFUSIONS (manual -> detected, same length only)
+==============================================================================
+(none)
+
+==============================================================================
+PIPELINE ERRORS - 0
+==============================================================================
+(none)
+
+ONLY IN THE DETECTED TABLE (not in the manual table): 1
+  logiMix 2023/01/51_edited
+
+Manual rows without a detected scan (not processed / no scan): 1
