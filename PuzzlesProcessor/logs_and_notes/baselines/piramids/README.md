@@ -1,0 +1,33 @@
+# Baselines - history of the Piramids (logiMix) OCR versions
+
+Every folder = results of one code version on all logiMix scans.
+
+Created with:
+```
+python -m tools.piramids.collect_features --force
+python -m tools.piramids.compare_features --manual logs_and_notes/piramids_manual_features.csv --out logs_and_notes/baselines/piramids/<version>
+copy review\piramids\piramids_features_detected.csv logs_and_notes\baselines\piramids\<version>\
+```
+
+Each folder contains:
+
+| File | Content |
+|---|---|
+| `NOTES.md` | what changed, why, conclusions (written by hand) + results |
+| `features_report.txt` | detected vs `piramids_manual_features.csv` |
+| `problems.csv` | puzzles with a wrong feature (the gallery is `review/piramids/problems.html`) |
+| `piramids_features_detected.csv` | detected difficulty, filename, height, width, cells, clues |
+
+Checked features: difficulty, filename, height, width. The clues (top / bottom / left / right)
+are in the detected CSV, but not compared yet.
+
+Rules:
+- commit the code before creating a baseline,
+- run with `--force` after a code change (the cache keeps old results),
+- after fixing rows of the manual table, re-run only `compare_features` for the older versions.
+
+## Versions
+
+| Version | Change | Any feature wrong |
+|---|---|---|
+| v0_start | starting point + flood fill seed fix (shared logiMix) | 39/858 (4.5%) |
