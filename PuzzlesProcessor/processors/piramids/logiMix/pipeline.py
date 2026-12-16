@@ -122,7 +122,34 @@ def process_piramids_logimix(path, debug=True):
         "digitLeftValues": digit_values["left"],
         "digitRightValues": digit_values["right"],
         "filename": filename,
-        "puzzle_id": puzzle_id
+        "puzzle_id": puzzle_id,
+        # Data for the review tools (tools/piramids); not written to the puzzle JSON.
+        "review": review_data(rotated_bin_img_cleaned, digits_sorted, stars, grid_cells,
+                              digit_assignment, digit_values),
     }
 
     return result
+
+
+def review_data(image, filename_digits, stars, cells, digit_assignment, digit_values):
+    """
+        Everything that was read, in the coordinates of the rotated image, so a review
+        tool can draw it: filename characters, stars, grid cells and the clue digits
+        around the grid (per side: (bbox, value), or None where no digit was assigned).
+    """
+    def box(b):
+        x, y, w, h = b
+        return int(x), int(y), int(w), int(h)
+
+    clues = {}
+    for side in ("top", "bottom", "left", "right"):
+        clues[side] = [None if comp is None else (box(comp["bbox"]), value)
+                       for comp, value in zip(digit_assignment[side], digit_values[side])]
+
+    return {
+        "image": image,
+        "filename_digits": [box(d["bbox"]) for d in filename_digits],
+        "stars": [box(s["bbox"]) for s in stars],
+        "cells": [box(c["bbox"]) for c in cells],
+        "clues": clues,
+    }
