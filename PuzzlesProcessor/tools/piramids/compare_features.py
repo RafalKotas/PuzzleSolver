@@ -117,11 +117,12 @@ def card(k, m, d, entry, ok, failed, review_dir):
             f"<div class='path'><a href='{e(original)}' target='_blank' style='color:#9ab'>{e(d.get('path', ''))}</a></div>"
             f"<table class='t'>{rows}</table>"
             + (f"<div class='err'>{e(error)}</div>" if error else "")
-            + f"<div class='lbl'>grid cells: {e(d.get('cells') or '–')}</div>"
+            + f"<div class='lbl'>grid cells: {e(d.get('cells') or '–')} "
+            f"(detected {e(d.get('cells_detected') or '–')})</div>"
             f"<div class='lbl'>clues (. = no digit)</div><pre>{e(clue_txt)}</pre>"
             f"<div class='lbl'>stars → difficulty</div>{img('stars', 'small')}"
             f"<div class='lbl'>ID → filename</div>{img('id', 'small')}</div>"
-            f"<div><div class='lbl'>puzzle: cells green, clues blue + value red, stars yellow, "
+            f"<div><div class='lbl'>puzzle: cells green (computed orange), clues blue + value red, stars yellow, "
             f"filename magenta</div>{img('board', 'board')}</div></div>")
 
 

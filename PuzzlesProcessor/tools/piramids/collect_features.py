@@ -4,12 +4,14 @@ for checking the recognition accuracy with compare_features.py.
 
 For every scan:
   - runs process_piramids_logimix(path, debug=False),
-  - stores the detected values: difficulty, filename, height, width, number of grid cells,
+  - stores the detected values: difficulty, filename, height, width, number of grid cells
+    (all / detected - the rest was computed by complete_grid),
     and the clue digits around the grid (top / bottom / left / right, "." = no digit;
     recorded only, not compared yet),
   - saves review images (black ink on white paper):
         <tag>_board.jpg     whole puzzle with everything that was read drawn on it:
-                            grid cells (green), clue digits (blue box + red value),
+                            grid cells (green; computed ones orange), clue digits
+                            (blue box + red value),
                             stars (yellow, with w x h), filename characters (magenta)
         <tag>_stars.png     stars area, enlarged
         <tag>_id.png        filename area, enlarged
@@ -46,17 +48,19 @@ from tools.architect.collect_features import (BLUE, GREEN, MAGENTA, RED, YELLOW,
                                               save_cache, save_crop, shrink)
 from utils import list_all_puzzle_files
 
+ORANGE = (0, 140, 255)   # grid cells computed by complete_grid (not detected)
+
 DATA_ROOT = os.path.join("data", "piramids")
 SOURCES = ("logiMix",)
 OUT_DIR = os.path.join("review", "piramids")
 DETECTED_CSV = "piramids_features_detected.csv"
-CACHE_VERSION = 1
+CACHE_VERSION = 2   # 2: cells_detected
 
 BOARD_MAX_SIDE = 1400
 
 SIDES = ("top", "bottom", "left", "right")
 CSV_COLUMNS = ["source", "year", "month", "puzzle_no", "difficulty", "filename", "height", "width",
-               "cells", *SIDES, "error", "path"]
+               "cells", "cells_detected", *SIDES, "error", "path"]
 
 
 # ---------------------------------------------------------------------------
@@ -84,8 +88,9 @@ def save_review_images(review, out_dir, tag):
     paper = 255 - review["image"]                 # pipeline image: ink = 255 -> black ink on white
     img = cv2.cvtColor(paper, cv2.COLOR_GRAY2BGR)
 
-    for b in review["cells"]:
-        rect(img, b, GREEN, 2)
+    detected = review.get("cells_detected") or [True] * len(review["cells"])
+    for b, found in zip(review["cells"], detected):
+        rect(img, b, GREEN if found else ORANGE, 2 if found else 4)
     for side in SIDES:
         for clue in review["clues"][side]:
             if clue is None:
@@ -123,7 +128,7 @@ def detect_one(path, tag, out_dir):
 
     entry = {"version": CACHE_VERSION, "mtime": os.path.getmtime(path), "error": None,
              "difficulty": None, "filename": None, "height": None, "width": None,
-             "cells": None, "clues": {}, "images": {}}
+             "cells": None, "cells_detected": None, "clues": {}, "images": {}}
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             r = process_piramids_logimix(path, debug=False)
@@ -132,6 +137,7 @@ def detect_one(path, tag, out_dir):
         review = r.get("review")
         if review is not None:
             entry["cells"] = len(review["cells"])
+            entry["cells_detected"] = sum(review.get("cells_detected") or [True] * len(review["cells"]))
             entry["clues"] = {side: clue_text(None if c is None else c[1] for c in review["clues"][side])
                               for side in SIDES}
             entry["images"] = save_review_images(review, out_dir, tag)
@@ -161,7 +167,7 @@ def write_detected_csv(items, cache, out_dir):
             e = cache.get(it["path"], {})
             w.writerow([it["source"], it["year"], it["month"], it["puzzle_no"],
                         e.get("difficulty"), e.get("filename"), e.get("height"), e.get("width"),
-                        e.get("cells"), *[(e.get("clues") or {}).get(side) for side in SIDES],
+                        e.get("cells"), e.get("cells_detected"), *[(e.get("clues") or {}).get(side) for side in SIDES],
                         e.get("error"), it["path"]])
     return path
 
