@@ -67,7 +67,8 @@ def has_two_diagonal(img):
     from the bottom up, a connected chain of short runs (20-45 % of the width each),
     each starting at the same x or right of the run below it (at most TWO_MAX_FLAT of the
     height in a row at the same x), at least TWO_CHAIN_MIN of the height long; the bottom run
-    starts in the left half, right above the bottom bar (bar_below), the top run in the
+    lies whole in the left half (x0 and x1: a 0 whose bottom arc is split by a 1-px gap
+    starts a chain at x 12..21 of 27 - x0 left of the middle, but the run on its right side), right above the bottom bar (bar_below), the top run in the
     right half. The bar keeps a 7 (its diagonal has no bar below) and a 4 (its crossbar lies
     higher, ~70 % of the height) from being a 2.
     """
@@ -79,7 +80,7 @@ def has_two_diagonal(img):
         for run in runs_by_row[y]:
             if not TWO_RUN_MIN * w <= run[1] - run[0] <= TWO_RUN_MAX * w:
                 continue
-            if not run[0] < w / 2:                                     # bottom run: left half
+            if not run[1] <= w / 2:                                    # bottom run: whole in the left half
                 continue
             if not bar_below(runs_by_row, y, w, h):                    # right above the bottom bar
                 continue
