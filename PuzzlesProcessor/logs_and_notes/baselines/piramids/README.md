@@ -32,3 +32,4 @@ Rules:
 |---|---|---|
 | v0_start | starting point + flood fill seed fix (shared logiMix) | 39/858 (4.5%) |
 | v1_grid_angle | rotation angle from the outer grid edges | 42/858 (4.9%) |
+| v2_complete_grid | missing grid cells computed (n x n from the cell pitch) | 40/858 (4.7%) |
