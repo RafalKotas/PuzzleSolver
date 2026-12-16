@@ -88,32 +88,55 @@ def find_white_frame(bin_img):
     x, y, w, h = best
     return {"x_min": x, "x_max": x+w, "y_min": y, "y_max": y+h}
 
+# The flood fill must cover the paper around the grid; a fill smaller than this part of the
+# image started on ink or inside a closed shape (e.g. the hole of a "6"), not on the paper.
+BACKGROUND_MIN_SHARE = 0.2
+BACKGROUND_SEED_STEP = 10     # px between the next seeds tried along the row
+
+
+def background_seeds(shape, white_frame):
+    """
+    Seed points for the flood fill of the paper, in the order they are tried:
+      1. just outside the right side of the frame, at half its height (as before),
+      2. further right along the same row, every BACKGROUND_SEED_STEP px,
+      3. the corners of the image.
+    """
+    h, w = shape
+    seed_x = min(w - 1, white_frame["x_max"] + 2)
+    seed_y = (white_frame["y_min"] + white_frame["y_max"]) // 2
+    for x in range(seed_x, w, BACKGROUND_SEED_STEP):
+        yield x, seed_y
+    yield from ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2))
+
+
 def find_small_black_background_pixels(bin_img, white_frame):
     """
-    Return a mask of small black background pixels located outside the puzzle frame.
-    These pixels help identify background components such as filename digits.
+    Return a mask of the black background (paper) outside the puzzle frame, found by
+    flood-filling it from a seed point. Background components (filename, stars, clues)
+    are the holes in this mask.
+
+    The 1st seed lies just right of the frame at half its height. When that point is ink
+    (e.g. piramids logiMix 2022/09/50_2: a clue "3" on the right side lies there), the fill
+    covered only that digit and no components were found. So the seed must be paper (0)
+    and the fill must cover at least BACKGROUND_MIN_SHARE of the image; otherwise the next
+    seed from background_seeds is tried.
     """
-
     h, w = bin_img.shape
-
-    x_max = white_frame["x_max"]
-    y_min = white_frame["y_min"]
-    y_max = white_frame["y_max"]
-
-    # Seed point just outside the right side of the frame.
-    seed_x = min(w - 1, x_max + 2)
-    seed_y = (y_min + y_max) // 2
-
-    ff = bin_img.copy()
-    mask = np.zeros((h + 2, w + 2), np.uint8)
-
-    # Flood-fill the black background outside the puzzle frame.
-    cv2.floodFill(ff, mask, (seed_x, seed_y), 128)
-
-    # Extract the flood-filled background region.
-    small_black_mask = (ff == 128).astype(np.uint8)
-
-    return small_black_mask
+    min_area = BACKGROUND_MIN_SHARE * h * w
+    best = None
+    for x, y in background_seeds((h, w), white_frame):
+        if bin_img[y, x] != 0:
+            continue                                    # ink, not paper
+        ff = bin_img.copy()
+        mask = np.zeros((h + 2, w + 2), np.uint8)
+        cv2.floodFill(ff, mask, (int(x), int(y)), 128)
+        small_black_mask = (ff == 128).astype(np.uint8)
+        area = int(small_black_mask.sum())
+        if area >= min_area:
+            return small_black_mask
+        if best is None or area > best.sum():
+            best = small_black_mask
+    return best if best is not None else np.zeros((h, w), np.uint8)
 
 def find_black_components_on_mask(mask_img):
     """
