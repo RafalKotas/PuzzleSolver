@@ -48,7 +48,9 @@ def process_piramids_logimix(path, debug=True):
     puzzle_id = pre["puzzle_id"]
 
     # FILENAME # 1st property
-    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "p")
+    # two_rule="diagonal": a 2 is recognized by its diagonal stroke (ocr_two.has_two_diagonal),
+    # not by the wide bottom rows, which also fit a bold 3 / 5
+    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "p", two_rule="diagonal")
 
     # Step 13: Identify the largest connected component in the rotated image.
     bbox, largest_mask = find_largest_component(rotated_bin_img_cleaned)
