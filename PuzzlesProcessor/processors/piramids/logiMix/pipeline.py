@@ -33,7 +33,8 @@ from processors.piramids.logiMix.ocr_difficulty import filter_star_components_un
 def process_piramids_logimix(path, debug=True):
     puzzle_type = detect_puzzle_type_from_path(path)
 
-    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug)
+    # Angle from the outer edges of the grid (the filename angle only as a fallback)
+    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug, angle_source="grid")
 
     rotated_bin_img_cleaned = pre["rotated_bin_img_cleaned"]
     rotated_filename_components = pre["rot_filename_components"]
