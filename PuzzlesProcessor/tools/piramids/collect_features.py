@@ -12,7 +12,8 @@ For every scan:
         <tag>_board.jpg     whole puzzle with everything that was read drawn on it:
                             grid cells (green; computed ones orange), clue digits
                             (blue box + red value),
-                            stars (yellow, with w x h), filename characters (magenta)
+                            stars (yellow, with w x h; the area searched for them orange),
+                            filename characters (magenta)
         <tag>_stars.png     stars area, enlarged
         <tag>_id.png        filename area, enlarged
 
@@ -54,7 +55,7 @@ DATA_ROOT = os.path.join("data", "piramids")
 SOURCES = ("logiMix",)
 OUT_DIR = os.path.join("review", "piramids")
 DETECTED_CSV = "piramids_features_detected.csv"
-CACHE_VERSION = 2   # 2: cells_detected
+CACHE_VERSION = 3   # 2: cells_detected, 3: stars only in the star area + merged pieces
 
 BOARD_MAX_SIDE = 1400
 
@@ -98,6 +99,9 @@ def save_review_images(review, out_dir, tag):
             b, value = clue
             rect(img, b, BLUE, 3)
             label(img, "?" if value is None else value, b[0] + b[2] + 8, b[1] + 40, RED, scale=1.4, thickness=3)
+    if review.get("star_area"):
+        x0, y0, x1, y1 = review["star_area"]
+        rect(img, (x0, y0, x1 - x0, y1 - y0), ORANGE, 2)
     for b in review["stars"]:
         rect(img, b, YELLOW, 5)
         label(img, f"{b[2]}x{b[3]}", b[0], b[1] + b[3] + 45, YELLOW, scale=1.1, thickness=3)

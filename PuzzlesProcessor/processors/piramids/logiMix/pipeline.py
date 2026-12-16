@@ -28,8 +28,7 @@ from processors.piramids.logiMix.ocr_board import (
     ocr_digit_groups
 )
 
-# TODO - move to common
-from processors.piramids.logiMix.ocr_difficulty import filter_star_components_unified
+from processors.piramids.logiMix.ocr_stars import find_stars, star_area
 
 def process_piramids_logimix(path, debug=True):
     puzzle_type = detect_puzzle_type_from_path(path)
@@ -109,12 +108,9 @@ def process_piramids_logimix(path, debug=True):
     digit_values = ocr_digit_groups(rotated_bin_img_cleaned, digit_assignment)
 
     # --- STEP 21: Detect difficulty stars ---
-    stars = filter_star_components_unified(
-        rot_components,
-        rotated_filename_components,
-        digit_groups,
-        white_frame_rot
-    )
+    # Only in the area from the top left corner of the image to the top left corner of the grid;
+    # pieces of a broken star are merged into one star.
+    stars = find_stars(rot_components, rotated_filename_components, white_frame_rot)
 
     difficulty = len(stars)
 
@@ -139,7 +135,7 @@ def process_piramids_logimix(path, debug=True):
         "puzzle_id": puzzle_id,
         # Data for the review tools (tools/piramids); not written to the puzzle JSON.
         "review": review_data(rotated_bin_img_cleaned, digits_sorted, stars, grid_cells,
-                              digit_assignment, digit_values),
+                              digit_assignment, digit_values, star_area(white_frame_rot)),
     }
 
     return result
@@ -155,7 +151,7 @@ def debug_completed_grid(image, cells, path):
     cv2.imwrite(path, img)
 
 
-def review_data(image, filename_digits, stars, cells, digit_assignment, digit_values):
+def review_data(image, filename_digits, stars, cells, digit_assignment, digit_values, stars_area=None):
     """
         Everything that was read, in the coordinates of the rotated image, so a review
         tool can draw it: filename characters, stars, grid cells (+ whether each one was
@@ -175,6 +171,8 @@ def review_data(image, filename_digits, stars, cells, digit_assignment, digit_va
         "image": image,
         "filename_digits": [box(d["bbox"]) for d in filename_digits],
         "stars": [box(s["bbox"]) for s in stars],
+        # (x0, y0, x1, y1): the area searched for stars
+        "star_area": None if stars_area is None else tuple(int(v) for v in stars_area),
         "cells": [box(c["bbox"]) for c in cells],
         "cells_detected": [bool(c.get("detected", True)) for c in cells],
         "clues": clues,
