@@ -21,19 +21,20 @@ from processors.piramids.logiMix.ocr_digits import group_digits_around_grid
 
 from processors.piramids.logiMix.ocr_board import (
     find_grid_cells,
+    complete_grid,
     group_cells_into_rows,
     compute_grid_size,
     assign_digits_to_grid,
     ocr_digit_groups
 )
 
-# TODO - move to common
-from processors.piramids.logiMix.ocr_difficulty import filter_star_components_unified
+from processors.piramids.logiMix.ocr_stars import find_stars, star_area
 
 def process_piramids_logimix(path, debug=True):
     puzzle_type = detect_puzzle_type_from_path(path)
 
-    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug)
+    # Angle from the outer edges of the grid (the filename angle only as a fallback)
+    pre = run_logi_mix_pre_pipeline(path, puzzle_type, debug, angle_source="grid")
 
     rotated_bin_img_cleaned = pre["rotated_bin_img_cleaned"]
     rotated_filename_components = pre["rot_filename_components"]
@@ -47,7 +48,11 @@ def process_piramids_logimix(path, debug=True):
     puzzle_id = pre["puzzle_id"]
 
     # FILENAME # 1st property
-    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "p")
+    # two_rule="diagonal": a 2 is recognized by its diagonal stroke (ocr_two.has_two_diagonal),
+    # not by the wide bottom rows, which also fit a bold 3 / 5;
+    # four_rule="columns_not_8": a digit with the two loops of an 8 is not a 4
+    filename = recognize_filename_digits(rotated_bin_img_cleaned, digits_sorted[1:], "p", two_rule="diagonal",
+                                         four_rule="columns_not_8")
 
     # Step 13: Identify the largest connected component in the rotated image.
     bbox, largest_mask = find_largest_component(rotated_bin_img_cleaned)
@@ -66,17 +71,29 @@ def process_piramids_logimix(path, debug=True):
         )
 
     # --- STEP 16: Detect grid cells ---
-    grid_cells = find_grid_cells(rotated_bin_img_cleaned, white_frame_rot)
+    detected_cells = find_grid_cells(rotated_bin_img_cleaned, white_frame_rot)
+
+    # --- STEP 17: Complete the grid (n x n) and split it into rows ---
+    # Cells missing because of broken lines are computed from the detected ones;
+    # if the grid cannot be determined, the detected cells are grouped into rows as before.
+    rows = complete_grid(detected_cells, white_frame_rot)
+    if rows is None:
+        rows = group_cells_into_rows(detected_cells)
+        grid_cells = [dict(c, detected=True) for c in detected_cells]
+    else:
+        grid_cells = [cell for row in rows for cell in row]
 
     if debug:
         debug_grid_cells(
             rotated_bin_img_cleaned,
-            grid_cells,
+            detected_cells,
             os.path.join(output_dir, "STEP_16_grid_cells.png")
-    )
-
-    # --- STEP 17: Group cells into rows ---
-    rows = group_cells_into_rows(grid_cells)
+        )
+        debug_completed_grid(
+            rotated_bin_img_cleaned,
+            grid_cells,
+            os.path.join(output_dir, "STEP_16b_grid_completed.png")
+        )
 
     # --- STEP 18: Compute grid size ---
     height, width = compute_grid_size(rows)
@@ -95,12 +112,9 @@ def process_piramids_logimix(path, debug=True):
     digit_values = ocr_digit_groups(rotated_bin_img_cleaned, digit_assignment)
 
     # --- STEP 21: Detect difficulty stars ---
-    stars = filter_star_components_unified(
-        rot_components,
-        rotated_filename_components,
-        digit_groups,
-        white_frame_rot
-    )
+    # Only in the area from the top left corner of the image to the top left corner of the grid;
+    # pieces of a broken star are merged into one star.
+    stars = find_stars(rot_components, rotated_filename_components, white_frame_rot)
 
     difficulty = len(stars)
 
@@ -122,7 +136,48 @@ def process_piramids_logimix(path, debug=True):
         "digitLeftValues": digit_values["left"],
         "digitRightValues": digit_values["right"],
         "filename": filename,
-        "puzzle_id": puzzle_id
+        "puzzle_id": puzzle_id,
+        # Data for the review tools (tools/piramids); not written to the puzzle JSON.
+        "review": review_data(rotated_bin_img_cleaned, digits_sorted, stars, grid_cells,
+                              digit_assignment, digit_values, star_area(white_frame_rot)),
     }
 
     return result
+
+
+def debug_completed_grid(image, cells, path):
+    """STEP_16b: all grid cells - detected green, computed by complete_grid orange."""
+    img = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+    for c in cells:
+        x, y, w, h = (int(v) for v in c["bbox"])
+        colour = (0, 255, 0) if c.get("detected", True) else (0, 140, 255)
+        cv2.rectangle(img, (x, y), (x + w, y + h), colour, 3)
+    cv2.imwrite(path, img)
+
+
+def review_data(image, filename_digits, stars, cells, digit_assignment, digit_values, stars_area=None):
+    """
+        Everything that was read, in the coordinates of the rotated image, so a review
+        tool can draw it: filename characters, stars, grid cells (+ whether each one was
+        detected or computed by complete_grid) and the clue digits
+        around the grid (per side: (bbox, value), or None where no digit was assigned).
+    """
+    def box(b):
+        x, y, w, h = b
+        return int(x), int(y), int(w), int(h)
+
+    clues = {}
+    for side in ("top", "bottom", "left", "right"):
+        clues[side] = [None if comp is None else (box(comp["bbox"]), value)
+                       for comp, value in zip(digit_assignment[side], digit_values[side])]
+
+    return {
+        "image": image,
+        "filename_digits": [box(d["bbox"]) for d in filename_digits],
+        "stars": [box(s["bbox"]) for s in stars],
+        # (x0, y0, x1, y1): the area searched for stars
+        "star_area": None if stars_area is None else tuple(int(v) for v in stars_area),
+        "cells": [box(c["bbox"]) for c in cells],
+        "cells_detected": [bool(c.get("detected", True)) for c in cells],
+        "clues": clues,
+    }

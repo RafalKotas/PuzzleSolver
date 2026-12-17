@@ -9,6 +9,7 @@ from processors.common.logiMix.common_preprocessing import (
     find_small_black_background_pixels,
     find_black_components_on_mask,
     compute_angle_from_filename_bbox_center,
+    compute_angle_from_grid_edges,
     rotate_image
 )
 from processors.common.logiMix.debug import (
@@ -35,6 +36,33 @@ FILENAME_MIN_HEIGHT = 0.5
 # (2026/12/24_2: speck 94 px vs characters 553-607 px; a "1" has ~0.5 of a typical area).
 FILENAME_MIN_AREA = 0.3
 
+
+def debug_grid_edges(bin_img, details, angle, path):
+    """
+    Debug image of compute_angle_from_grid_edges: the points of each edge that lie on its
+    line (red / green / blue / yellow for top / bottom / left / right), the fitted lines
+    (white) and the angles in the top-left corner.
+    """
+    img = cv2.cvtColor(bin_img, cv2.COLOR_GRAY2BGR) // 3
+    h, w = bin_img.shape
+    colours = {"top": (0, 0, 255), "bottom": (0, 255, 0), "left": (255, 0, 0), "right": (0, 255, 255)}
+    for side, colour in colours.items():
+        if side not in details:
+            continue
+        slope, offset, pos, val = details[side]
+        horizontal = side in ("top", "bottom")
+        for p, v in zip(pos, val):
+            x, y = (p, v) if horizontal else (v, p)
+            cv2.circle(img, (int(x), int(y)), 2, colour, -1)
+        end = w - 1 if horizontal else h - 1
+        a, b = (0, offset), (end, slope * end + offset)
+        if not horizontal:
+            a, b = (a[1], a[0]), (b[1], b[0])
+        cv2.line(img, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), (255, 255, 255), 1)
+    text = "grid angle: " + ("none" if angle is None else f"{angle:.2f}") + "  edges: " + \
+           ", ".join(f"{a:.2f}" for a in details.get("angles", []))
+    cv2.putText(img, text, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2)
+    cv2.imwrite(path, img)
 
 
 def clean_filename_group(components, expected_count=6, max_shift=FILENAME_MAX_CENTRE_SHIFT,
@@ -67,8 +95,12 @@ def clean_filename_group(components, expected_count=6, max_shift=FILENAME_MAX_CE
     return kept
 
 
-def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False, clean_filename=False):
+def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False, clean_filename=False,
+                              angle_source="filename"):
     """
+    angle_source="grid": the rotation angle is taken from the outer edges of the grid
+    (compute_angle_from_grid_edges); when they cannot be fitted, from the filename as before.
+    "filename" keeps the old behaviour (angle from the first and last filename digit).
     clean_filename=True: clean_filename_group removes specks / components off the text
     line from the filename group (before the angle is computed and after the rotation).
     pad_rotation=True: rotate on an extended canvas (rotate_image(pad=True)), so the filename
@@ -132,11 +164,22 @@ def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False,
             os.path.join(output_dir, "step7_filename_bboxes.png")
         )
 
-    # Step 8: Compute the rotation angle of the puzzle using the filename digit alignment.
-    # The angle is derived from the line between the first and last filename digit.
-    angle_deg = compute_angle_from_filename_bbox_center(filename_components)
-    if debug:
-        debug_angle_line(bin_img_cleaned, filename_components, angle_deg, output_dir + "/step8_angle_line.png")
+    # Step 8: Compute the rotation angle of the puzzle.
+    # angle_source="grid": from the outer edges of the grid; the filename angle (the line between
+    # the first and last filename digit) only when the edges cannot be fitted.
+    angle_deg = None
+    used_angle_source = "filename"
+    if angle_source == "grid":
+        details = {}
+        angle_deg = compute_angle_from_grid_edges(bin_img_cleaned, details)
+        if debug:
+            debug_grid_edges(bin_img_cleaned, details, angle_deg, output_dir + "/step8_grid_edges.png")
+        if angle_deg is not None:
+            used_angle_source = "grid"
+    if angle_deg is None:
+        angle_deg = compute_angle_from_filename_bbox_center(filename_components)
+        if debug:
+            debug_angle_line(bin_img_cleaned, filename_components, angle_deg, output_dir + "/step8_angle_line.png")
 
     # Step 9: Rotate the binary image by the computed angle.
     # Produces a perfectly horizontal puzzle grid for further processing.
@@ -178,6 +221,8 @@ def run_logi_mix_pre_pipeline(path, puzzle_type, debug=True, pad_rotation=False,
         "rot_components": rot_components,
         "rot_filename_components": rot_filename_components,
         "digits_sorted": digits_sorted,
+        "angle": angle_deg,
+        "angle_source": used_angle_source,
         "base": base,
         "year": year,
         "month": month,

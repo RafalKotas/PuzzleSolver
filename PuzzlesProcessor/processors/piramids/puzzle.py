@@ -5,6 +5,6 @@ PUZZLE = PuzzleType(
     name="piramids",
     data_dir="data/piramids",
     handlers={
-        "logiMix": lambda path: process_piramids_logimix(path, True),  # True = debug
+        "logiMix": lambda path: process_piramids_logimix(path, False),  # True = debug images
     },
 )

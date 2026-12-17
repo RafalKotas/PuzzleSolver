@@ -1,0 +1,61 @@
+Manual table : logs_and_notes/piramids_manual_features.csv (858 rows)
+Detected     : review\piramids\piramids_features_detected.csv (858 rows)
+Compared     : 858 puzzles (in both tables)
+
+SUMMARY (wrong / compared)
+  difficulty                        :    2  (  0.2%)
+  filename                          :   10  (  1.2%)
+  height                            :    0  (  0.0%)
+  width                             :    0  (  0.0%)
+  pipeline errors                   :    0  (  0.0%)  - counted as wrong everywhere
+  puzzles with any feature wrong    :   12  (  1.4%)
+
+==============================================================================
+1. DIFFICULTY WRONG - 2 (0.2%)
+==============================================================================
+logiMix 2023/11/23_1           manual       2   detected       1
+logiMix 2024/01/23_3           manual       2   detected       1
+
+==============================================================================
+2. FILENAME WRONG - 10 (1.2%)
+==============================================================================
+logiMix 2022/08/17_4           manual  p05048   detected  p05040   6:8->0
+logiMix 2023/01/50_2           manual  p05178   detected  p05174   6:8->4
+logiMix 2023/10/17_4           manual  p05383   detected  p05303   5:8->0
+logiMix 2023/10/50_2           manual  p05395   detected  p05392   6:5->2
+logiMix 2023/11/23_4           manual  p05409   detected  p05403   6:9->3
+logiMix 2024/01/45_2           manual  p05469   detected  p05459   5:6->5
+logiMix 2024/03/58_2           manual  p05562   detected  p05262   4:5->2
+logiMix 2026/01/50_2           manual  p06083   detected  p05003   3:6->5, 5:8->0
+logiMix 2026/02/50_1           manual  p06133   detected  p06123   5:3->2
+logiMix 2026/11/31_2           manual  p06330   detected  p35333   2:0->3, 3:6->5, 6:0->3
+
+==============================================================================
+3. HEIGHT WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+4. WIDTH WRONG - 0 (0.0%)
+==============================================================================
+(none)
+
+==============================================================================
+FILENAME CHARACTER CONFUSIONS (manual -> detected, same length only)
+==============================================================================
+  8->0: 3
+  6->5: 3
+  5->2: 2
+  0->3: 2
+  8->4: 1
+  9->3: 1
+  3->2: 1
+
+==============================================================================
+PIPELINE ERRORS - 0
+==============================================================================
+(none)
+
+ONLY IN THE DETECTED TABLE (not in the manual table): 0
+
+Manual rows without a detected scan (not processed / no scan): 0

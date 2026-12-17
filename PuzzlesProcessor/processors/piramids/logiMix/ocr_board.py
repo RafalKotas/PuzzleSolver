@@ -222,3 +222,118 @@ def ocr_digit_component(rotated_img, comp):
     digit = classify_digit_by_stats(roi_bin, 55)
 
     return digit
+
+
+# complete_grid: Piramids grids are square, from 4x4 to 8x8.
+GRID_MIN_N = 4
+GRID_MAX_N = 8
+# Two detected cells are neighbours in a row (column) when their centres differ by less than
+# NEIGHBOUR_MAX_SHIFT of a cell in the other direction and their distance is between
+# NEIGHBOUR_MIN_STEP and NEIGHBOUR_MAX_STEP of a cell (exactly one cell apart).
+NEIGHBOUR_MAX_SHIFT = 0.3
+NEIGHBOUR_MIN_STEP = 0.8
+NEIGHBOUR_MAX_STEP = 1.3
+
+
+def cell_pitch(cells, axis):
+    """
+    Distance between the centres of neighbouring cells along axis (0 = x, 1 = y): median of
+    the distances from each detected cell to its nearest neighbour in that direction.
+    None if no two detected cells are neighbours.
+    """
+    other = 1 - axis
+    size = np.median([c["bbox"][2 + axis] for c in cells])
+    steps = []
+    for a in cells:
+        best = None
+        for b in cells:
+            d = b["center"][axis] - a["center"][axis]
+            if abs(b["center"][other] - a["center"][other]) > NEIGHBOUR_MAX_SHIFT * size:
+                continue
+            if NEIGHBOUR_MIN_STEP * size <= d <= NEIGHBOUR_MAX_STEP * size and (best is None or d < best):
+                best = d
+        if best is not None:
+            steps.append(best)
+    return float(np.median(steps)) if steps else None
+
+
+def line_centres(frame_min, frame_size, n, positions):
+    """
+    Centres of the n columns (or rows): the median centre of the detected cells assigned to
+    each of them, or the regular position frame_min + (i + 0.5) * frame_size / n where no
+    cell was detected. positions: list of (index, centre).
+    Returns the list of n centres.
+    """
+    step = frame_size / n
+    centres = []
+    for i in range(n):
+        found = [p for idx, p in positions if idx == i]
+        centres.append(float(np.median(found)) if found else frame_min + (i + 0.5) * step)
+    return centres
+
+
+def complete_grid(cells, white_frame_rot):
+    """
+    Completes the grid when some cells were not detected (e.g. 2026/01/50_1: inner lines
+    broken in the scan, so neighbouring cells merge into one black area that find_grid_cells
+    drops as too large; the rows then have different lengths and rows[-1][col] fails).
+
+      1. pitch: distance between neighbouring detected cells (cell_pitch), in x and in y,
+      2. n = frame width / pitch_x = frame height / pitch_y (rounded); the grid must be
+         square and GRID_MIN_N <= n <= GRID_MAX_N,
+      3. every detected cell gets its column / row index from its position in the frame,
+      4. column / row centres: median of the detected cells in it, else the regular position,
+      5. n x n cells: a detected cell keeps its own bbox ("detected": True); a missing one
+         gets a bbox of the median cell size around its column / row centre ("detected": False).
+
+    Returns rows (n lists of n cells, top -> bottom, left -> right), or None when the grid
+    cannot be determined (too few cells, not square, size out of range) - the caller then
+    keeps the old grouping (group_cells_into_rows).
+    """
+    if len(cells) < 2:
+        return None
+    pitch_x, pitch_y = cell_pitch(cells, 0), cell_pitch(cells, 1)
+    if pitch_x is None and pitch_y is None:
+        return None
+    pitch_x = pitch_x or pitch_y
+    pitch_y = pitch_y or pitch_x
+
+    x_min, y_min = white_frame_rot["x_min"], white_frame_rot["y_min"]
+    frame_w = white_frame_rot["x_max"] - x_min
+    frame_h = white_frame_rot["y_max"] - y_min
+    n_cols, n_rows = int(round(frame_w / pitch_x)), int(round(frame_h / pitch_y))
+    if n_cols != n_rows or not GRID_MIN_N <= n_cols <= GRID_MAX_N:
+        return None
+    n = n_cols
+
+    placed = {}
+    for c in cells:
+        cx, cy = c["center"]
+        col = int((cx - x_min) / (frame_w / n))
+        row = int((cy - y_min) / (frame_h / n))
+        if not (0 <= col < n and 0 <= row < n):
+            continue
+        # two cells in one place: keep the one closest to the regular centre
+        expected = (x_min + (col + 0.5) * frame_w / n, y_min + (row + 0.5) * frame_h / n)
+        dist = abs(cx - expected[0]) + abs(cy - expected[1])
+        if (row, col) not in placed or dist < placed[(row, col)][0]:
+            placed[(row, col)] = (dist, c)
+
+    col_x = line_centres(x_min, frame_w, n, [(col, c["center"][0]) for (row, col), (_, c) in placed.items()])
+    row_y = line_centres(y_min, frame_h, n, [(row, c["center"][1]) for (row, col), (_, c) in placed.items()])
+    w = int(np.median([c["bbox"][2] for c in cells]))
+    h = int(np.median([c["bbox"][3] for c in cells]))
+
+    rows = []
+    for r in range(n):
+        row = []
+        for col in range(n):
+            if (r, col) in placed:
+                cell = dict(placed[(r, col)][1], detected=True)
+            else:
+                cx, cy = col_x[col], row_y[r]
+                cell = {"bbox": (int(cx - w / 2), int(cy - h / 2), w, h), "center": (cx, cy),
+                        "label": "cell", "detected": False}
+            row.append(cell)
+        rows.append(row)
+    return rows

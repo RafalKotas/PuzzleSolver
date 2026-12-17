@@ -1,0 +1,9 @@
+source,year,month,puzzle_no,failed,n_failed,difficulty_detected,difficulty_manual,filename_detected,filename_manual,height_detected,height_manual,width_detected,width_manual,error,path
+logiMix,2022,8,17_4,filename,1,1,1,p05040,p05048,5,5,5,5,,data/piramids/logiMix/2022/08/17_4.png
+logiMix,2023,10,17_4,filename,1,1,1,p05303,p05383,4,4,4,4,,data/piramids/logiMix/2023/10/17_4.png
+logiMix,2023,11,23_1,difficulty,1,1,2,p05406,p05406,5,5,5,5,,data/piramids/logiMix/2023/11/23_1.png
+logiMix,2023,11,23_4,filename,1,2,2,p05403,p05409,5,5,5,5,,data/piramids/logiMix/2023/11/23_4.png
+logiMix,2024,1,23_3,difficulty,1,1,2,p05458,p05458,5,5,5,5,,data/piramids/logiMix/2024/01/23_3.png
+logiMix,2024,1,45_2,filename,1,2,2,p05459,p05469,7,7,7,7,,data/piramids/logiMix/2024/01/45_2.png
+logiMix,2026,1,50_2,filename,1,2,2,p05003,p06083,7,7,7,7,,data/piramids/logiMix/2026/01/50_2.png
+logiMix,2026,11,31_2,filename,1,2,2,p35333,p06330,6,6,6,6,,data/piramids/logiMix/2026/11/31_2.png

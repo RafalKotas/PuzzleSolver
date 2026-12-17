@@ -1,0 +1,89 @@
+Manual table : logs_and_notes/piramids_manual_features.csv (858 rows)
+Detected     : review\piramids\piramids_features_detected.csv (859 rows)
+Compared     : 858 puzzles (in both tables)
+
+SUMMARY (wrong / compared)
+  difficulty                        :   32  (  3.7%)
+  filename                          :    9  (  1.0%)
+  height                            :    1  (  0.1%)
+  width                             :    1  (  0.1%)
+  pipeline errors                   :    1  (  0.1%)  - counted as wrong everywhere
+  puzzles with any feature wrong    :   39  (  4.5%)
+
+==============================================================================
+1. DIFFICULTY WRONG - 32 (3.7%)
+==============================================================================
+logiMix 2022/08/23_1           manual       2   detected       1
+logiMix 2022/11/23_1           manual       2   detected       1
+logiMix 2022/12/23_1           manual       2   detected       1
+logiMix 2023/10/23_1           manual       2   detected       1
+logiMix 2023/10/23_3           manual       2   detected       1
+logiMix 2023/11/17_1           manual       1   detected       0
+logiMix 2023/11/23_1           manual       2   detected       0
+logiMix 2023/11/36_1           manual       2   detected       0
+logiMix 2024/01/23_3           manual       2   detected       0
+logiMix 2024/01/36_1           manual       2   detected       1
+logiMix 2024/01/58_1           manual       2   detected       0
+logiMix 2024/02/23_1           manual       2   detected       1
+logiMix 2024/02/23_3           manual       2   detected       1
+logiMix 2024/02/36_1           manual       2   detected       1
+logiMix 2024/03/23_1           manual       2   detected       1
+logiMix 2024/03/23_3           manual       2   detected       1
+logiMix 2024/06/23_1           manual       2   detected       1
+logiMix 2024/06/23_3           manual       2   detected       1
+logiMix 2025/01/23_1           manual       2   detected       1
+logiMix 2025/01/23_3           manual       2   detected       1
+logiMix 2025/06/23_1           manual       2   detected       1
+logiMix 2025/06/23_3           manual       2   detected       1
+logiMix 2025/07/23_3           manual       2   detected       1
+logiMix 2025/09/8_2            manual       1   detected       0
+logiMix 2025/09/36_2           manual       2   detected       1
+logiMix 2025/10/23_1           manual       2   detected       1
+logiMix 2025/10/23_3           manual       2   detected       1
+logiMix 2026/01/50_1           manual       2   detected  (none)
+logiMix 2026/01/50_2           manual       2   detected       0
+logiMix 2026/02/23_1           manual       2   detected       1
+logiMix 2026/03/23_1           manual       2   detected       1
+logiMix 2026/03/23_3           manual       2   detected       1
+
+==============================================================================
+2. FILENAME WRONG - 9 (1.0%)
+==============================================================================
+logiMix 2022/08/17_4           manual  p05048   detected  p05040   6:8->0
+logiMix 2023/10/17_4           manual  p05383   detected  p05303   5:8->0
+logiMix 2023/11/23_4           manual  p05409   detected  p05403   6:9->3
+logiMix 2024/01/45_2           manual  p05469   detected  p05459   5:6->5
+logiMix 2024/03/17_4           manual  p05548   detected  p05540   6:8->0
+logiMix 2026/01/50_1           manual  p06082   detected  (none)   wrong length
+logiMix 2026/01/50_2           manual  p06083   detected  p05003   3:6->5, 5:8->0
+logiMix 2026/03/31_2           manual  p06152   detected  p06122   5:5->2
+logiMix 2026/11/31_2           manual  p06330   detected  p35333   2:0->3, 3:6->5, 6:0->3
+
+==============================================================================
+3. HEIGHT WRONG - 1 (0.1%)
+==============================================================================
+logiMix 2026/01/50_1           manual       7   detected  (none)
+
+==============================================================================
+4. WIDTH WRONG - 1 (0.1%)
+==============================================================================
+logiMix 2026/01/50_1           manual       7   detected  (none)
+
+==============================================================================
+FILENAME CHARACTER CONFUSIONS (manual -> detected, same length only)
+==============================================================================
+  8->0: 4
+  6->5: 3
+  0->3: 2
+  9->3: 1
+  5->2: 1
+
+==============================================================================
+PIPELINE ERRORS - 1
+==============================================================================
+logiMix 2026/01/50_1           IndexError: list index out of range
+
+ONLY IN THE DETECTED TABLE (not in the manual table): 1
+  logiMix 2022/09/50_2 — kopia
+
+Manual rows without a detected scan (not processed / no scan): 0
