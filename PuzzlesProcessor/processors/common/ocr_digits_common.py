@@ -3,14 +3,19 @@ import cv2
 
 from processors.common.ocr_two import has_two_diagonal
 
-def recognize_filename_digits(region_bin, digits_sorted, prefix, max_one_width=22, two_rule="bottom"):
+# four_rule="columns_not_8": a digit with two inner holes, each at least this part of its box,
+# is an 8, not a 4 (8: ~0.10 and ~0.15; 4: one hole ~0.10), even with 3 full columns on the right.
+EIGHT_MIN_HOLE_SHARE = 0.08
+
+def recognize_filename_digits(region_bin, digits_sorted, prefix, max_one_width=22, two_rule="bottom",
+                              four_rule="columns"):
     """
     Recognizes filename digits (excluding the leading letter: 'w'/'a'/'p').
     Returns the filename string, e.g. '06133'.
     max_one_width: a digit narrower than this (px) is 1 (see classify_digit_by_stats);
     the default 22 keeps the old behaviour for the puzzles that do not pass it.
-    two_rule: how a 2 is recognized (see classify_digit_by_stats); the default "bottom"
-    keeps the old behaviour.
+    two_rule, four_rule: how a 2 / a 4 is recognized (see classify_digit_by_stats);
+    the defaults keep the old behaviour.
     """
 
     result = ""
@@ -19,7 +24,8 @@ def recognize_filename_digits(region_bin, digits_sorted, prefix, max_one_width=2
         x, y, w, h = d["bbox"]
         crop = region_bin[y:y+h, x:x+w]
 
-        digit = classify_digit_by_stats(crop, max_one_width=max_one_width, two_rule=two_rule)
+        digit = classify_digit_by_stats(crop, max_one_width=max_one_width, two_rule=two_rule,
+                                        four_rule=four_rule)
         result += str(digit)
 
     return prefix + result
@@ -173,7 +179,15 @@ def distinguish_3_5(img):
 
 # --- main OCR ---
 
-def classify_digit_by_stats(img, max_one_width=22, min_inner_area=60, two_rule="bottom"):
+def has_two_big_holes(img, min_inner_area=60, min_share=EIGHT_MIN_HOLE_SHARE):
+    """Two inner holes, each at least min_share of the digit box (w x h): the two loops of an 8."""
+    h, w = img.shape
+    holes = get_inner_black_components(img, min_inner_area)
+    return sum(1 for c in holes if c["area"] >= min_share * w * h) >= 2
+
+
+def classify_digit_by_stats(img, max_one_width=22, min_inner_area=60, two_rule="bottom",
+                            four_rule="columns"):
     """
     Classifies a digit using simple geometric and statistical heuristics.
     Works well for logiMix filename digits.
@@ -184,6 +198,12 @@ def classify_digit_by_stats(img, max_one_width=22, min_inner_area=60, two_rule="
                  the bottom (piramids 2026/02/50_1: p06133 read as p06123),
       "diagonal" the diagonal stroke of a 2, rising from its bottom bar to the right
                  (ocr_two.has_two_diagonal).
+    four_rule - how a 4 is recognized:
+      "columns"       (old rule) at least 3 full-height ink columns in the right half;
+                      also fits an 8 with a straight right side (piramids 2023/01/50_2:
+                      p05178 read as p05174),
+      "columns_not_8" the same, but not for a digit with two big inner holes
+                      (has_two_big_holes) - that goes on to the holes test and is an 8.
     """
     h, w = img.shape
 
@@ -203,9 +223,10 @@ def classify_digit_by_stats(img, max_one_width=22, min_inner_area=60, two_rule="
     elif count_bottom_white_lines(img, 7, 0.8) >= 3:
         return 2
 
-    # 4 → white columns in the right half
+    # 4 → white columns in the right half ("columns_not_8": unless it has the two loops of an 8)
     if count_white_columns_in_right_half(img, 0.9) >= 3:
-        return 4
+        if four_rule != "columns_not_8" or not has_two_big_holes(img, min_inner_area):
+            return 4
 
     # 8 → two inner holes
     inner_components = get_inner_black_components(img, min_inner_area)
@@ -236,4 +257,4 @@ def classify_digit_by_stats(img, max_one_width=22, min_inner_area=60, two_rule="
 
 
     # 3 vs 5 → analyze white components in the right half
-    return distinguish_3_5(img)
+    return distinguish_3_5(img)
