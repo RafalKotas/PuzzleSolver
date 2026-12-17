@@ -35,3 +35,4 @@ Rules:
 | v2_complete_grid | missing grid cells computed (n x n from the cell pitch) | 40/858 (4.7%) |
 | v3_stars | stars only above-left of the grid, broken stars merged | 12/858 (1.4%) |
 | v4_two | filename: 2 recognized by its diagonal stroke | 9/858 (1.0%) |
+| v5_eight | filename: an 8 with two big loops is not a 4 | 8/858 (0.9%) |
