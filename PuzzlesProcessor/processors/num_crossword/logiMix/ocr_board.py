@@ -31,3 +31,18 @@ def find_board(mask):
     x, y, w, h, _ = stats[i]
     box = {"x_min": int(x), "x_max": int(x + w), "y_min": int(y), "y_max": int(y + h)}
     return box, (labels == i).astype(np.uint8) * 255
+
+
+def board_binary(dark, board):
+    """
+    Binary image of the board for the cells and the clue numbers: the board box cut out of the
+    dark mask and inverted, so light = 255 (white cells, grid / diagonal lines, clue digits) and
+    the dark board = 0.
+
+    A global threshold keeps the shape of the light digits; the adaptive logiMix binarization
+    does not: next to a light digit the local mean rises, the dark board around the digit turns
+    into a white outline and the digit itself into a black hole (a thin "1" merges with the
+    background where that outline breaks).
+    """
+    crop = dark[board["y_min"]:board["y_max"], board["x_min"]:board["x_max"]]
+    return 255 - crop

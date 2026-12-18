@@ -6,7 +6,9 @@ Number crossword (logiMix) - step 1: board box, rotation, difficulty stars, file
      piramids); when the edges cannot be fitted, from the filename (first / last digit),
   3. the gray image is rotated (canvas extended, nothing cut off) and both masks are made again:
      the dark mask -> board box, the adaptive logiMix binarization without specks
-     (remove_specks) -> ink components outside the board (stars, title, filename),
+     (remove_specks) -> ink components outside the board (stars, title, filename);
+     the board box of the dark mask, inverted (board_binary) -> light cells, lines and clue
+     digits with their original shape (for the next steps),
   4. stars above the board at its left side (ocr_stars), filename below it (ocr_filename).
 The cells and the clue numbers come later.
 """
@@ -25,7 +27,7 @@ from processors.common.logiMix.common_preprocessing import (
 from processors.common.logiMix.ocr_filename import save_individual_filename_digits
 from processors.common.ocr_digits_common import recognize_filename_digits
 
-from processors.num_crossword.logiMix.ocr_board import dark_mask, find_board
+from processors.num_crossword.logiMix.ocr_board import dark_mask, find_board, board_binary
 from processors.num_crossword.logiMix.ocr_stars import find_stars
 from processors.num_crossword.logiMix.ocr_filename import find_filename
 from processors.num_crossword.logiMix.debug import (
@@ -123,11 +125,15 @@ def process_num_crossword_logimix(path, debug=True):
     rot_gray = rotate_gray(gray, angle)
     rot_dark = dark_mask(rot_gray)
     board, _ = find_board(rot_dark)
-    rot_bin = remove_specks(binarize_logi_mix(cv2.cvtColor(rot_gray, cv2.COLOR_GRAY2BGR)))
+    board_bin = remove_specks(board_binary(rot_dark, board))   # board box, light = 255
+    rot_bin_raw = binarize_logi_mix(cv2.cvtColor(rot_gray, cv2.COLOR_GRAY2BGR))
+    rot_bin = remove_specks(rot_bin_raw)
     components = ink_components(rot_bin, board)
     if debug:
         cv2.imwrite(out("STEP_3_rotated.png"), rot_gray)
-        cv2.imwrite(out("step3_rot_binary.png"), rot_bin)
+        cv2.imwrite(out("step3a_rot_binary_raw.png"), rot_bin_raw)
+        cv2.imwrite(out("step3b_rot_binary.png"), rot_bin)
+        cv2.imwrite(out("STEP_3c_board_binary.png"), board_bin)
 
     # Step 4: stars above the board at its left side
     stars, star_pieces, area = find_stars(components, board)
@@ -162,6 +168,7 @@ def process_num_crossword_logimix(path, debug=True):
         # Data for the review tools; not written to the puzzle JSON.
         "review": {
             "image": rot_bin,
+            "board_image": board_bin,
             "board": board,
             "star_area": area,
             "stars": [s["bbox"] for s in stars],
