@@ -122,7 +122,7 @@ CYAN = (255, 255, 0)
 def debug_clue_digits(board_bin, clues, path):
     """
     The board binary with the clue quarters (across = yellow, down = cyan), the digit boxes
-    (magenta, with the count per quarter) and the rejected components touching a quarter's
+    (magenta), the digit count and the number read per quarter ("2:29") and the rejected components touching a quarter's
     border (thin gray).
     """
     img = to_bgr(board_bin)
@@ -133,7 +133,9 @@ def debug_clue_digits(board_bin, clues, path):
             for d in c[key]:
                 rect(img, d, MAGENTA, 3)
             if c[key]:
-                label(img, str(len(c[key])), x0 + 6, y0 + 30, colour, 0.9)
+                value = c.get(key + "_value")
+                text = str(len(c[key])) if value is None else f"{len(c[key])}:{value}"
+                label(img, text, x0 + 6, y0 + 30, colour, 0.9)
         for r in c["rejected"]:
             rect(img, r, GRAY, 1)
     cv2.imwrite(path, img)

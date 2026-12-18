@@ -7,8 +7,8 @@ up to the first cell that is not white. For a solver every run means: the digits
 cells are 1-9, all different, and add up to "sum". Every white cell lies in one across and
 one down run.
 
-Coordinates are [col, row] in grid units from [0, 0] at the top-left. "sum" is 0 until the
-clue numbers are read.
+Coordinates are [col, row] in grid units from [0, 0] at the top-left. "sum" is the clue number
+read by the OCR (0 when no number was read).
 """
 GRID_SYMBOLS = {"white": ".", "clue": "K", "black": "#"}
 DIRECTIONS = {"across": (1, 0), "down": (0, 1)}
@@ -26,11 +26,21 @@ def run_cells(grid, col, row, direction):
     return cells
 
 
-def build_runs(cells):
+def sum_range(length):
+    """Possible sums of length different digits 1-9: (1 + 2 + ...,  9 + 8 + ...)."""
+    return length * (length + 1) // 2, length * (19 - length) // 2
+
+
+def build_runs(cells, clues):
     """
     Runs of all clue cells, ordered by row, column, across before down. A clue cell has a run
-    in a direction when the cell next to it in that direction is white.
+    in a direction when the cell next to it in that direction is white; its sum is the number
+    read in that triangle of the clue cell (0 when none was read).
     """
+    values = {}
+    for c in clues:
+        for direction in DIRECTIONS:
+            values[((c["col"], c["row"]), direction)] = c.get(direction + "_value")
     grid = cells["grid"]
     runs = []
     for r, row in enumerate(grid):
@@ -40,7 +50,8 @@ def build_runs(cells):
             for direction in DIRECTIONS:
                 run = run_cells(grid, c, r, direction)
                 if run:
-                    runs.append({"clue": [c, r], "dir": direction, "sum": 0,
+                    value = values.get(((c, r), direction))
+                    runs.append({"clue": [c, r], "dir": direction, "sum": value or 0,
                                  "length": len(run), "cells": run})
     return runs
 
@@ -49,7 +60,8 @@ def check_runs(runs, cells, clues):
     """
     Consistency checks (messages for debug / review; empty list = all fine):
       - a run without digits in its triangle, or digits without a run,
-      - a white cell not in exactly one across and one down run.
+      - a white cell not in exactly one across and one down run,
+      - a sum that length different digits 1-9 cannot give (a misread clue number).
     """
     problems = []
     has_run = {(tuple(r["clue"]), r["dir"]) for r in runs}
@@ -61,6 +73,11 @@ def check_runs(runs, cells, clues):
                 problems.append(f"clue ({c['col']}, {c['row']}) {direction}: run without digits")
             elif key not in has_run and digits > 0:
                 problems.append(f"clue ({c['col']}, {c['row']}) {direction}: {digits} digit(s) without a run")
+    for run in runs:
+        low, high = sum_range(run["length"])
+        if run["sum"] and not (low <= run["sum"] <= high and run["length"] <= 9):
+            problems.append(f"clue ({run['clue'][0]}, {run['clue'][1]}) {run['dir']}: sum {run['sum']} "
+                            f"impossible for {run['length']} cell(s) ({low}-{high})")
     count = {}
     for run in runs:
         for cell in run["cells"]:

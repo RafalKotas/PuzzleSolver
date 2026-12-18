@@ -8,8 +8,13 @@ sits in each of them, near the corner opposite the diagonal:
 In each quarter the light components are the digits. Components touching the quarter's border
 are dropped: there the diagonal passes through the quarter's corner, and the grid line or the
 edge of a neighbouring white cell may reach into it.
+
+The digits are white on black, as in the filename binary, so the filename OCR
+(classify_digit_by_stats) reads them; the digits of one quarter, left -> right, make the number.
 """
 import cv2
+
+from processors.common.ocr_digits_common import classify_digit_by_stats
 
 DIGIT_MIN_AREA = 0.002     # a digit: at least this part of the cell area (drops specks)
 DIGIT_MIN_HEIGHT = 0.15    # ... and at least this part of the cell height
@@ -75,4 +80,23 @@ def find_clue_digits(board_bin, cells):
             "down": down,
             "rejected": across_rej + down_rej,
         })
+    return clues
+
+
+def read_number(board_bin, boxes):
+    """The number made of the digits in boxes (left -> right), or None without digits."""
+    if not boxes:
+        return None
+    digits = ""
+    for x, y, w, h in boxes:
+        digits += str(classify_digit_by_stats(board_bin[y:y + h, x:x + w],
+                                              two_rule="diagonal", four_rule="columns_not_8"))
+    return int(digits)
+
+
+def read_clue_numbers(board_bin, clues):
+    """Adds "across_value" and "down_value" (int or None) to every clue of find_clue_digits."""
+    for c in clues:
+        c["across_value"] = read_number(board_bin, c["across"])
+        c["down_value"] = read_number(board_bin, c["down"])
     return clues

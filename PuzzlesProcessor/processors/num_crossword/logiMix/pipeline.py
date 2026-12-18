@@ -12,9 +12,9 @@ Number crossword (logiMix) - step 1: board box, rotation, difficulty stars, file
   4. stars above the board at its left side (ocr_stars), filename below it (ocr_filename),
   5. grid of cells on the board binary (ocr_cells): white cells, clue cells, background,
   6. digit boxes of the clue numbers in the top-right / bottom-left quarter of each clue cell
-     (ocr_clues),
+     and their OCR (ocr_clues, the filename digit OCR),
   7. puzzle data (puzzle_data): grid rows and runs - clue, direction, sum, white cells.
-The OCR of the clue digits comes later.
+Coordinates: (col, row) in grid units from (0, 0) at the top-left.
 """
 import math
 import os
@@ -35,7 +35,7 @@ from processors.num_crossword.logiMix.ocr_board import dark_mask, find_board, bo
 from processors.num_crossword.logiMix.ocr_stars import find_stars
 from processors.num_crossword.logiMix.ocr_filename import find_filename
 from processors.num_crossword.logiMix.ocr_cells import find_cells, grid_to_text
-from processors.num_crossword.logiMix.ocr_clues import find_clue_digits
+from processors.num_crossword.logiMix.ocr_clues import find_clue_digits, read_clue_numbers
 from processors.num_crossword.logiMix.puzzle_data import (
     build_runs,
     check_runs,
@@ -176,16 +176,15 @@ def process_num_crossword_logimix(path, debug=True):
         print("white:", cells["white"])
         print("clues:", cells["clues"])
 
-    # Step 8: digit boxes of the clue numbers (top-right = across, bottom-left = down)
-    clues = find_clue_digits(board_bin, cells) if cells is not None else []
+    # Step 8: digit boxes of the clue numbers (top-right = across, bottom-left = down) and their OCR
+    clues = read_clue_numbers(board_bin, find_clue_digits(board_bin, cells)) if cells is not None else []
     if debug and cells is not None:
         debug_clue_digits(board_bin, clues, out("STEP_8_clue_digits.png"))
         for c in clues:
-            print(f"clue ({c['col']}, {c['row']}): across {len(c['across'])} digit(s), "
-                  f"down {len(c['down'])} digit(s)")
+            print(f"clue ({c['col']}, {c['row']}): across {c['across_value']}, down {c['down_value']}")
 
-    # Step 9: puzzle data - grid and runs (sums are 0 until the clue OCR exists)
-    runs = build_runs(cells) if cells is not None else []
+    # Step 9: puzzle data - grid and runs with the sums read in step 8
+    runs = build_runs(cells, clues) if cells is not None else []
     run_problems = check_runs(runs, cells, clues) if cells is not None else []
     puzzle = build_puzzle_data(filename, difficulty, cells, runs) if cells is not None else None
     if debug and puzzle is not None:
