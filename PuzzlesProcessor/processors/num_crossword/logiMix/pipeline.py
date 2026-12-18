@@ -12,7 +12,8 @@ Number crossword (logiMix) - step 1: board box, rotation, difficulty stars, file
   4. stars above the board at its left side (ocr_stars), filename below it (ocr_filename),
   5. grid of cells on the board binary (ocr_cells): white cells, clue cells, background,
   6. digit boxes of the clue numbers in the top-right / bottom-left quarter of each clue cell
-     (ocr_clues).
+     (ocr_clues),
+  7. puzzle data (puzzle_data): grid rows and runs - clue, direction, sum, white cells.
 The OCR of the clue digits comes later.
 """
 import math
@@ -35,6 +36,12 @@ from processors.num_crossword.logiMix.ocr_stars import find_stars
 from processors.num_crossword.logiMix.ocr_filename import find_filename
 from processors.num_crossword.logiMix.ocr_cells import find_cells, grid_to_text
 from processors.num_crossword.logiMix.ocr_clues import find_clue_digits
+from processors.num_crossword.logiMix.puzzle_data import (
+    build_runs,
+    check_runs,
+    build_puzzle_data,
+    to_json_text,
+)
 from processors.num_crossword.logiMix.debug import (
     debug_board_edges,
     debug_board,
@@ -177,6 +184,17 @@ def process_num_crossword_logimix(path, debug=True):
             print(f"clue ({c['col']}, {c['row']}): across {len(c['across'])} digit(s), "
                   f"down {len(c['down'])} digit(s)")
 
+    # Step 9: puzzle data - grid and runs (sums are 0 until the clue OCR exists)
+    runs = build_runs(cells) if cells is not None else []
+    run_problems = check_runs(runs, cells, clues) if cells is not None else []
+    puzzle = build_puzzle_data(filename, difficulty, cells, runs) if cells is not None else None
+    if debug and puzzle is not None:
+        with open(out(f"{base}.json"), "w", encoding="utf-8") as f:
+            f.write(to_json_text(puzzle))
+        print(f"runs: {len(runs)}, problems: {len(run_problems)}")
+        for problem in run_problems:
+            print("  " + problem)
+
     return {
         "path": path,
         "output_dir": output_dir,
@@ -193,6 +211,8 @@ def process_num_crossword_logimix(path, debug=True):
         "grid_size": None if cells is None else (cells["cols"], cells["rows"]),
         "white_cells": None if cells is None else cells["white"],
         "clue_cells": None if cells is None else cells["clues"],
+        "puzzle": puzzle,                  # the puzzle JSON (grid + runs)
+        "run_problems": run_problems,
         # Data for the review tools; not written to the puzzle JSON.
         "review": {
             "image": rot_bin,
