@@ -83,3 +83,34 @@ def debug_filename(image, digits, filename, path):
         y = min(d["bbox"][1] for d in digits)
         label(img, filename or "(none)", x, y - 15, MAGENTA, 1.2)
     cv2.imwrite(path, img)
+
+
+BLUE = (255, 120, 0)
+RED = (0, 0, 255)
+
+
+def debug_cells(board_bin, cells, path):
+    """
+    The board binary with the grid lines (green), the single white cells the grid was fitted to
+    (thin red), white cells (blue "c,r") and clue cells (orange box, "c,r" and the number of
+    light parts).
+    """
+    img = to_bgr(board_bin)
+    h, w = board_bin.shape
+    for x, y, bw, bh in cells["white_boxes"]:
+        rect(img, (x, y, bw, bh), RED, 1)
+    for x in cells["x_lines"]:
+        cv2.line(img, (x, 0), (x, h - 1), GREEN, 3)
+    for y in cells["y_lines"]:
+        cv2.line(img, (0, y), (w - 1, y), GREEN, 3)
+    for c in cells["cells"]:
+        x0, y0, x1, y1 = c["box"]
+        text = f"{c['col']},{c['row']}"
+        if c["kind"] == "white":
+            label(img, text, x0 + 15, y0 + 45, BLUE, 1.2)
+        elif c["kind"] == "clue":
+            rect(img, (x0 + 6, y0 + 6, x1 - x0 - 12, y1 - y0 - 12), ORANGE, 5)
+            label(img, f"{text} ({c['parts']})", x1 - 150, y1 - 15, ORANGE, 1.0)  # bottom-right: no digits there
+    label(img, f"grid {cells['cols']} x {cells['rows']}, pitch {cells['pitch'][0]:.1f} x {cells['pitch'][1]:.1f}",
+          20, h - 20, GREEN, 1.4)
+    cv2.imwrite(path, img)

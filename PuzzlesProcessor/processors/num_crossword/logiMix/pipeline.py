@@ -9,8 +9,9 @@ Number crossword (logiMix) - step 1: board box, rotation, difficulty stars, file
      (remove_specks) -> ink components outside the board (stars, title, filename);
      the board box of the dark mask, inverted (board_binary) -> light cells, lines and clue
      digits with their original shape (for the next steps),
-  4. stars above the board at its left side (ocr_stars), filename below it (ocr_filename).
-The cells and the clue numbers come later.
+  4. stars above the board at its left side (ocr_stars), filename below it (ocr_filename),
+  5. grid of cells on the board binary (ocr_cells): white cells, clue cells, background.
+The clue numbers come later.
 """
 import math
 import os
@@ -30,11 +31,13 @@ from processors.common.ocr_digits_common import recognize_filename_digits
 from processors.num_crossword.logiMix.ocr_board import dark_mask, find_board, board_binary
 from processors.num_crossword.logiMix.ocr_stars import find_stars
 from processors.num_crossword.logiMix.ocr_filename import find_filename
+from processors.num_crossword.logiMix.ocr_cells import find_cells, grid_to_text
 from processors.num_crossword.logiMix.debug import (
     debug_board_edges,
     debug_board,
     debug_stars,
     debug_filename,
+    debug_cells,
 )
 
 PUZZLE_TYPE = "num_crossword"
@@ -152,6 +155,16 @@ def process_num_crossword_logimix(path, debug=True):
         if digits:
             save_individual_filename_digits(rot_bin, digits, output_dir)
 
+    # Step 7: grid of cells on the board binary - white cells, clue cells, background
+    cells = find_cells(board_bin)
+    if debug and cells is not None:
+        debug_cells(board_bin, cells, out("STEP_7_cells.png"))
+        print(f"{base}: grid {cells['cols']} x {cells['rows']} (col, row from (0, 0) to "
+              f"({cells['cols'] - 1}, {cells['rows'] - 1}))")
+        print(grid_to_text(cells))
+        print("white:", cells["white"])
+        print("clues:", cells["clues"])
+
     return {
         "path": path,
         "output_dir": output_dir,
@@ -165,6 +178,9 @@ def process_num_crossword_logimix(path, debug=True):
         "board": board,
         "angle": angle,
         "angle_source": angle_source,
+        "grid_size": None if cells is None else (cells["cols"], cells["rows"]),
+        "white_cells": None if cells is None else cells["white"],
+        "clue_cells": None if cells is None else cells["clues"],
         # Data for the review tools; not written to the puzzle JSON.
         "review": {
             "image": rot_bin,
@@ -173,5 +189,6 @@ def process_num_crossword_logimix(path, debug=True):
             "star_area": area,
             "stars": [s["bbox"] for s in stars],
             "filename_digits": [d["bbox"] for d in digits],
+            "cells": cells,
         },
     }
