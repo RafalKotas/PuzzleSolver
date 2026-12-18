@@ -5,8 +5,8 @@ Number crossword (logiMix) - step 1: board box, rotation, difficulty stars, file
   2. rotation angle from the outer edges of the board (compute_angle_from_grid_edges, as in
      piramids); when the edges cannot be fitted, from the filename (first / last digit),
   3. the gray image is rotated (canvas extended, nothing cut off) and both masks are made again:
-     the dark mask -> board box, the adaptive logiMix binarization -> ink components outside
-     the board (stars, title, filename),
+     the dark mask -> board box, the adaptive logiMix binarization without specks
+     (remove_specks) -> ink components outside the board (stars, title, filename),
   4. stars above the board at its left side (ocr_stars), filename below it (ocr_filename).
 The cells and the clue numbers come later.
 """
@@ -51,6 +51,18 @@ def rotate_gray(gray, angle):
     h, w = img.shape
     m = cv2.getRotationMatrix2D((w // 2, h // 2), angle, 1.0)
     return cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderValue=255)
+
+
+def remove_specks(bin_img, min_size=MIN_COMPONENT):
+    """
+    Removes specks (scan noise, halftone dots of the board): ink components shorter than
+    min_size px on both sides. A component is kept when its width OR height reaches min_size,
+    so thin characters ("1", "-") and long lines stay.
+    """
+    num, labels, stats, _ = cv2.connectedComponentsWithStats(bin_img)
+    keep = np.zeros(num, dtype=np.uint8)
+    keep[1:] = (np.maximum(stats[1:, cv2.CC_STAT_WIDTH], stats[1:, cv2.CC_STAT_HEIGHT]) >= min_size) * 255
+    return keep[labels]
 
 
 def ink_components(bin_img, board=None):
@@ -111,7 +123,7 @@ def process_num_crossword_logimix(path, debug=True):
     rot_gray = rotate_gray(gray, angle)
     rot_dark = dark_mask(rot_gray)
     board, _ = find_board(rot_dark)
-    rot_bin = binarize_logi_mix(cv2.cvtColor(rot_gray, cv2.COLOR_GRAY2BGR))
+    rot_bin = remove_specks(binarize_logi_mix(cv2.cvtColor(rot_gray, cv2.COLOR_GRAY2BGR)))
     components = ink_components(rot_bin, board)
     if debug:
         cv2.imwrite(out("STEP_3_rotated.png"), rot_gray)
