@@ -10,8 +10,10 @@ Number crossword (logiMix) - step 1: board box, rotation, difficulty stars, file
      the board box of the dark mask, inverted (board_binary) -> light cells, lines and clue
      digits with their original shape (for the next steps),
   4. stars above the board at its left side (ocr_stars), filename below it (ocr_filename),
-  5. grid of cells on the board binary (ocr_cells): white cells, clue cells, background.
-The clue numbers come later.
+  5. grid of cells on the board binary (ocr_cells): white cells, clue cells, background,
+  6. digit boxes of the clue numbers in the top-right / bottom-left quarter of each clue cell
+     (ocr_clues).
+The OCR of the clue digits comes later.
 """
 import math
 import os
@@ -32,12 +34,14 @@ from processors.num_crossword.logiMix.ocr_board import dark_mask, find_board, bo
 from processors.num_crossword.logiMix.ocr_stars import find_stars
 from processors.num_crossword.logiMix.ocr_filename import find_filename
 from processors.num_crossword.logiMix.ocr_cells import find_cells, grid_to_text
+from processors.num_crossword.logiMix.ocr_clues import find_clue_digits
 from processors.num_crossword.logiMix.debug import (
     debug_board_edges,
     debug_board,
     debug_stars,
     debug_filename,
     debug_cells,
+    debug_clue_digits,
 )
 
 PUZZLE_TYPE = "num_crossword"
@@ -165,6 +169,14 @@ def process_num_crossword_logimix(path, debug=True):
         print("white:", cells["white"])
         print("clues:", cells["clues"])
 
+    # Step 8: digit boxes of the clue numbers (top-right = across, bottom-left = down)
+    clues = find_clue_digits(board_bin, cells) if cells is not None else []
+    if debug and cells is not None:
+        debug_clue_digits(board_bin, clues, out("STEP_8_clue_digits.png"))
+        for c in clues:
+            print(f"clue ({c['col']}, {c['row']}): across {len(c['across'])} digit(s), "
+                  f"down {len(c['down'])} digit(s)")
+
     return {
         "path": path,
         "output_dir": output_dir,
@@ -190,5 +202,6 @@ def process_num_crossword_logimix(path, debug=True):
             "stars": [s["bbox"] for s in stars],
             "filename_digits": [d["bbox"] for d in digits],
             "cells": cells,
+            "clues": clues,
         },
     }

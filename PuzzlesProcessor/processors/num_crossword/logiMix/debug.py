@@ -114,3 +114,26 @@ def debug_cells(board_bin, cells, path):
     label(img, f"grid {cells['cols']} x {cells['rows']}, pitch {cells['pitch'][0]:.1f} x {cells['pitch'][1]:.1f}",
           20, h - 20, GREEN, 1.4)
     cv2.imwrite(path, img)
+
+
+CYAN = (255, 255, 0)
+
+
+def debug_clue_digits(board_bin, clues, path):
+    """
+    The board binary with the clue quarters (across = yellow, down = cyan), the digit boxes
+    (magenta, with the count per quarter) and the rejected components touching a quarter's
+    border (thin gray).
+    """
+    img = to_bgr(board_bin)
+    for c in clues:
+        for key, colour in (("across", YELLOW), ("down", CYAN)):
+            x0, y0, x1, y1 = c[key + "_quarter"]
+            rect(img, (x0, y0, x1 - x0, y1 - y0), colour, 2)
+            for d in c[key]:
+                rect(img, d, MAGENTA, 3)
+            if c[key]:
+                label(img, str(len(c[key])), x0 + 6, y0 + 30, colour, 0.9)
+        for r in c["rejected"]:
+            rect(img, r, GRAY, 1)
+    cv2.imwrite(path, img)
