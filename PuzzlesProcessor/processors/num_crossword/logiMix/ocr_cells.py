@@ -8,7 +8,9 @@ box, light = 255; coordinates relative to the board's top-left corner).
      cells sit modulo the pitch; the lines then run with that pitch over the whole board,
   3. each grid element (the area between two neighbouring lines in x and in y, shrunk by
      CELL_MARGIN so the grid lines and the neighbours' edges drop out) is classified:
-       white - over WHITE_SHARE of its area is light (a handwritten digit may be in it),
+       white - over WHITE_EDGE_SHARE of its edge strip is light: the strip EDGE_WIDTH * pitch wide
+               along the four sides of the shrunk element (a handwritten digit, a crossing-out
+               or a blot sits in the middle of a white cell and only touches the edge),
        clue  - at least CLUE_MIN_PARTS separate light parts (the diagonal + digit(s)),
        black - the rest (background),
   4. coordinates in grid units: (col, row) from (0, 0) at the top-left.
@@ -20,9 +22,12 @@ CELL_MIN_SIDE = 1 / 30      # a white cell: both sides >= this part of the board
 CELL_MAX_ASPECT = 1.25      # ... and roughly square (merged cells are longer)
 PITCH_MAX_STEP = 1.6        # neighbours: centre distance up to this many cell sides
 CELL_MARGIN = 0.08          # part of the pitch cut off on each side of a grid element
-WHITE_SHARE = 0.75          # a white cell: light share of the shrunk element; a solved puzzle has
-                            # handwritten digits in the white cells (2022/06/4: 85-94 % light),
-                            # clue cells are mostly dark (7-18 % light)
+EDGE_WIDTH = 0.12           # width of the edge strip, part of the pitch (pitch 214 px: 26 px;
+                            # the shrunk element is 0.84 pitch wide, its middle 0.60 pitch is not used)
+WHITE_EDGE_SHARE = 0.5      # a white cell: light share of the edge strip (2022/06/4 white cells
+                            # with handwritten digits 90-100 %, a cell with a blot in 2022/06/54 78 %;
+                            # clue cells 3.5-17 %: dark, light only where the diagonal enters two
+                            # corners and where a clue digit is near the edge; background 0 %)
 CLUE_MIN_PARTS = 2          # a clue cell: at least this many light parts
 PART_MIN_AREA = 0.002       # a light part: at least this part of pitch^2 (drops specks)
 EDGE_MIN_SHARE = 0.5        # a grid element at the board edge must lie in the board by this part
@@ -84,23 +89,34 @@ def grid_lines(offset, pitch, size):
     return [int(round(v)) for v in lines]
 
 
+def edge_share(crop, width):
+    """Light share of the strip `width` px wide along the four sides of crop."""
+    h, w = crop.shape
+    width = max(1, min(width, h // 2, w // 2))
+    strip = np.ones((h, w), bool)
+    strip[width:h - width, width:w - width] = False
+    return float(np.count_nonzero(crop[strip])) / max(1, int(strip.sum()))
+
+
 def classify_cell(board_bin, x0, y0, x1, y1, pitch):
     """
-    Returns ("white" | "clue" | "black", white_share, parts) for the grid element
-    [x0, x1) x [y0, y1), shrunk by CELL_MARGIN * pitch on each side.
+    Returns ("white" | "clue" | "black", white_share, edge_share, parts) for the grid element
+    [x0, x1) x [y0, y1), shrunk by CELL_MARGIN * pitch on each side; white_share = light share
+    of the whole shrunk element (for debug), edge_share = of its edge strip (decides "white").
     """
     m = int(round(CELL_MARGIN * pitch))
     h, w = board_bin.shape
     xa, ya, xb, yb = max(0, x0 + m), max(0, y0 + m), min(w, x1 - m), min(h, y1 - m)
     crop = board_bin[ya:yb, xa:xb]
     if crop.size == 0:
-        return "black", 0.0, 0
+        return "black", 0.0, 0.0, 0
     share = float(np.count_nonzero(crop)) / crop.size
-    if share > WHITE_SHARE:
-        return "white", share, 1
+    edge = edge_share(crop, int(round(EDGE_WIDTH * pitch)))
+    if edge > WHITE_EDGE_SHARE:
+        return "white", share, edge, 1
     num, _, stats, _ = cv2.connectedComponentsWithStats(crop)
     parts = int(np.count_nonzero(stats[1:, cv2.CC_STAT_AREA] >= PART_MIN_AREA * pitch * pitch))
-    return ("clue" if parts >= CLUE_MIN_PARTS else "black"), share, parts
+    return ("clue" if parts >= CLUE_MIN_PARTS else "black"), share, edge, parts
 
 
 def find_cells(board_bin):
@@ -110,7 +126,8 @@ def find_cells(board_bin):
       cols, rows        - number of grid elements (coordinates 0..cols-1, 0..rows-1),
       white, clues      - lists of (col, row),
       grid              - rows x cols list of "white" / "clue" / "black",
-      cells             - per element: dict col, row, kind, box (x0, y0, x1, y1), share, parts,
+      cells             - per element: dict col, row, kind, box (x0, y0, x1, y1), share,
+                          edge_share, parts,
       white_boxes       - the single white cells the grid was fitted to.
     """
     boxes = white_cell_boxes(board_bin)
@@ -129,8 +146,9 @@ def find_cells(board_bin):
         row = []
         for c in range(len(x_lines) - 1):
             box = (x_lines[c], y_lines[r], x_lines[c + 1], y_lines[r + 1])
-            kind, share, parts = classify_cell(board_bin, *box, min(px, py))
-            cells.append({"col": c, "row": r, "kind": kind, "box": box, "share": share, "parts": parts})
+            kind, share, edge, parts = classify_cell(board_bin, *box, min(px, py))
+            cells.append({"col": c, "row": r, "kind": kind, "box": box, "share": share,
+                          "edge_share": edge, "parts": parts})
             row.append(kind)
             if kind == "white":
                 white.append((c, r))
