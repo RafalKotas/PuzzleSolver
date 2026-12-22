@@ -51,6 +51,27 @@ def load_manual(path):
             for r in rows if r.get("year") and r.get("puzzle_no")}
 
 
+def paths_from_cache(cache):
+    """{key: scan path} from the cache of collect_features (paths .../<source>/<year>/<month>/<no>.png)."""
+    out = {}
+    for path in cache:
+        parts = path.replace("\\", "/").split("/")
+        if len(parts) >= 4:
+            out[key(parts[-4], parts[-3], parts[-2], parts[-1].rsplit(".", 1)[0])] = path
+    return out
+
+
+def add_paths(detected, cache):
+    """
+    Fills a missing "path" (a CSV written with collect_features --short has no path column)
+    from the cache, so the cards can show the images and link the scan.
+    """
+    paths = paths_from_cache(cache)
+    for k, d in detected.items():
+        if not d.get("path") and k in paths:
+            d["path"] = paths[k]
+
+
 def features_of(manual):
     """The base features, plus "sums" when the manual table has that column."""
     has_sums = any("sums" in r for r in manual.values())
@@ -151,7 +172,7 @@ def card(k, m, d, entry, ok, failed, features, review_dir):
                "<div class='err'>(no image)</div>"
 
     problems = entry.get("problems") or []
-    original = os.path.relpath(d.get("path", ""), review_dir).replace("\\", "/")
+    original = os.path.relpath(d["path"], review_dir).replace("\\", "/") if d.get("path") else ""
     error = norm_text(d.get("error"))
     return (f"<div class='card' data-fails='{'|'.join(failed)}{'|2+' if len(failed) >= 2 else ''}"
             f"{'|error' if error else ''}'>"
@@ -217,6 +238,8 @@ def main():
     features = features_of(manual)
     cache_path = os.path.join(args.review, "cache.json")
     cache = json.load(open(cache_path, encoding="utf-8")) if os.path.exists(cache_path) else {}
+
+    add_paths(detected, cache)
 
     common = sorted(set(manual) & set(detected), key=sort_key)
     results = {k: check(manual[k], detected[k], features) for k in common}
