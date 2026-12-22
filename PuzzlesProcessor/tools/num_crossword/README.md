@@ -22,6 +22,7 @@ python -m tools.num_crossword.collect_features                        # all scan
 python -m tools.num_crossword.collect_features --year 2024 --month 3
 python -m tools.num_crossword.collect_features --jobs 1               # strictly one after another
 python -m tools.num_crossword.collect_features --no-run               # CSV / HTML from the cache
+python -m tools.num_crossword.collect_features --short                # CSV: source ... clues only (as the manual table)
 ```
 
 Selection options as in batch_runner.py (`--source --year --month --puzzle --sample --seed --limit`).

@@ -22,7 +22,8 @@ For every scan:
 Writes (all inside review/num_crossword/):
     num_crossword_features_detected.csv  one row per scan; "sums" = the clue numbers of every
                                          clue cell, "col,row:across/down" ("." = no number),
-                                         e.g. "1,1:12/9 4,1:5/."
+                                         e.g. "1,1:12/9 4,1:5/."; with --short only
+                                         the manual table's columns (source ... clues)
     detected.html                        all scans one below another: images + values
     json/                                detected puzzle JSON per scan
     images/                              the review images
@@ -35,6 +36,7 @@ Usage (from the project root):
     python -m tools.num_crossword.collect_features --sample 30 --seed 1
     python -m tools.num_crossword.collect_features --jobs 1                 # strictly in order
     python -m tools.num_crossword.collect_features --no-run                 # CSV / HTML from the cache
+    python -m tools.num_crossword.collect_features --short                  # CSV: source ... clues only
 
 File selection options (--source --year --month --puzzle --sample --seed --limit) are the same
 as in batch_runner.py. With a selection the CSV contains only the selected scans.
@@ -70,6 +72,7 @@ PANEL_GAP = 30             # px between the two panels
 
 CSV_COLUMNS = ["source", "year", "month", "puzzle_no", "difficulty", "filename", "cols", "rows",
                "white", "clues", "runs", "sums", "problems", "error", "path"]
+SHORT_COLUMNS = CSV_COLUMNS[:CSV_COLUMNS.index("clues") + 1]     # --short: the manual table's columns
 
 
 # ---------------------------------------------------------------------------
@@ -208,17 +211,20 @@ def is_fresh(entry, path, out_dir):
     return all(os.path.exists(os.path.join(out_dir, rel)) for rel in files if rel)
 
 
-def write_detected_csv(items, cache, out_dir):
+def write_detected_csv(items, cache, out_dir, short=False):
+    """One row per scan; short=True: only the columns of the manual table (source ... clues)."""
     path = os.path.join(out_dir, DETECTED_CSV)
+    columns = SHORT_COLUMNS if short else CSV_COLUMNS
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
-        w.writerow(CSV_COLUMNS)
+        w.writerow(columns)
         for it in items:
             e = cache.get(it["path"], {})
-            w.writerow([it["source"], it["year"], it["month"], it["puzzle_no"],
-                        e.get("difficulty"), e.get("filename"), e.get("cols"), e.get("rows"),
-                        e.get("white"), e.get("clues"), e.get("runs"), e.get("sums"),
-                        " | ".join(e.get("problems") or []), e.get("error"), it["path"]])
+            row = [it["source"], it["year"], it["month"], it["puzzle_no"],
+                   e.get("difficulty"), e.get("filename"), e.get("cols"), e.get("rows"),
+                   e.get("white"), e.get("clues"), e.get("runs"), e.get("sums"),
+                   " | ".join(e.get("problems") or []), e.get("error"), it["path"]]
+            w.writerow(row[:len(columns)])
     return path
 
 
@@ -266,6 +272,8 @@ def main():
                         help="worker processes (1 = strictly in the order year -> month -> puzzle number)")
     parser.add_argument("--no-run", action="store_true", help="do not run the pipeline, use the cache only")
     parser.add_argument("--force", action="store_true", help="ignore the cache and process everything again")
+    parser.add_argument("--short", action="store_true",
+                        help="CSV with the manual table's columns only (source ... clues), easy to copy")
     args = parser.parse_args()
 
     for sub in ("images", "json"):
@@ -311,7 +319,7 @@ def main():
             print(f"  {p}: {cache[p]['error']}")
     with_problems = sum(1 for it in items if cache.get(it["path"], {}).get("problems"))
     print(f"scans with consistency problems: {with_problems}")
-    print("Saved:", write_detected_csv(items, cache, args.out))
+    print("Saved:", write_detected_csv(items, cache, args.out, short=args.short))
     print("Saved:", write_detected_html(items, cache, args.out))
 
 
