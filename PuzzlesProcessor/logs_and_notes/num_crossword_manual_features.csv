@@ -1,0 +1,9 @@
+source,year,month,puzzle_no,difficulty,filename,cols,rows,white,clues
+logiMix,2022,6,4,1,k03322,11,11,63,36
+logiMix,2022,6,11,1,k03323,12,12,60,59
+logiMix,2022,6,18,1,k03324,12,12,68,48
+logiMix,2022,6,25,2,k03325,14,12,80,54
+logiMix,2022,6,32,2,k03326,14,12,84,50
+logiMix,2022,6,39,2,k03327,12,15,88,56
+logiMix,2022,6,46,2,k03328,12,15,92,58
+logiMix,2022,6,54,2,k03329,18,13,29,110
