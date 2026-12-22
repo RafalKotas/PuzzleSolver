@@ -8,7 +8,7 @@ box, light = 255; coordinates relative to the board's top-left corner).
      cells sit modulo the pitch; the lines then run with that pitch over the whole board,
   3. each grid element (the area between two neighbouring lines in x and in y, shrunk by
      CELL_MARGIN so the grid lines and the neighbours' edges drop out) is classified:
-       white - over WHITE_SHARE of its area is light,
+       white - over WHITE_SHARE of its area is light (a handwritten digit may be in it),
        clue  - at least CLUE_MIN_PARTS separate light parts (the diagonal + digit(s)),
        black - the rest (background),
   4. coordinates in grid units: (col, row) from (0, 0) at the top-left.
@@ -20,7 +20,9 @@ CELL_MIN_SIDE = 1 / 30      # a white cell: both sides >= this part of the board
 CELL_MAX_ASPECT = 1.25      # ... and roughly square (merged cells are longer)
 PITCH_MAX_STEP = 1.6        # neighbours: centre distance up to this many cell sides
 CELL_MARGIN = 0.08          # part of the pitch cut off on each side of a grid element
-WHITE_SHARE = 0.95          # a white cell: light share of the shrunk element
+WHITE_SHARE = 0.75          # a white cell: light share of the shrunk element; a solved puzzle has
+                            # handwritten digits in the white cells (2022/06/4: 85-94 % light),
+                            # clue cells are mostly dark (7-18 % light)
 CLUE_MIN_PARTS = 2          # a clue cell: at least this many light parts
 PART_MIN_AREA = 0.002       # a light part: at least this part of pitch^2 (drops specks)
 EDGE_MIN_SHARE = 0.5        # a grid element at the board edge must lie in the board by this part
